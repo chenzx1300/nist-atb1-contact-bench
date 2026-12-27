@@ -1,0 +1,477 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<feed xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/" xmlns:arxiv="http://arxiv.org/schemas/atom" xmlns="http://www.w3.org/2005/Atom">
+  <id>https://arxiv.org/api/NvS4JxGvXqO9AHUDrhhAEkwlLpw</id>
+  <title>arXiv Query: search_query=&amp;id_list=2611.31577,2609.10243,2608.18701,2610.26765,2606.18097,2606.04206,2011.07215,2210.13066,2408.12593,2512.12151,2107.05814,2004.03206&amp;start=0&amp;max_results=20</title>
+  <updated>2026-12-27T08:45:41Z</updated>
+  <link href="https://arxiv.org/api/query?search_query=&amp;start=0&amp;max_results=20&amp;id_list=2611.31577,2609.10243,2608.18701,2610.26765,2606.18097,2606.04206,2011.07215,2210.13066,2408.12593,2512.12151,2107.05814,2004.03206" type="application/atom+xml"/>
+  <opensearch:itemsPerPage>20</opensearch:itemsPerPage>
+  <opensearch:totalResults>12</opensearch:totalResults>
+  <opensearch:startIndex>0</opensearch:startIndex>
+  <entry>
+    <id>http://arxiv.org/abs/2011.07215v2</id>
+    <title>SoftGym: Benchmarking Deep Reinforcement Learning for Deformable Object Manipulation</title>
+    <updated>2021-03-08T04:20:49Z</updated>
+    <link href="https://arxiv.org/abs/2011.07215v2" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2011.07215v2" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Manipulating deformable objects has long been a challenge in robotics due to its high dimensional state representation and complex dynamics. Recent success in deep reinforcement learning provides a promising direction for learning to manipulate deformable objects with data driven methods. However, existing reinforcement learning benchmarks only cover tasks with direct state observability and simple low-dimensional dynamics or with relatively simple image-based environments, such as those with rigid objects. In this paper, we present SoftGym, a set of open-source simulated benchmarks for manipulating deformable objects, with a standard OpenAI Gym API and a Python interface for creating new environments. Our benchmark will enable reproducible research in this important area. Further, we evaluate a variety of algorithms on these tasks and highlight challenges for reinforcement learning algorithms, including dealing with a state representation that has a high intrinsic dimensionality and is partially observable. The experiments and analysis indicate the strengths and limitations of existing methods in the context of deformable object manipulation that can help point the way forward for future methods development. Code and videos of the learned policies can be found on our project website.</summary>
+    <category term="cs.RO" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.LG" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2020-11-14T03:46:59Z</published>
+    <arxiv:comment>Conference on Robot Learning, 2020</arxiv:comment>
+    <arxiv:primary_category term="cs.RO"/>
+    <author>
+      <name>Xingyu Lin</name>
+    </author>
+    <author>
+      <name>Yufei Wang</name>
+    </author>
+    <author>
+      <name>Jake Olkin</name>
+    </author>
+    <author>
+      <name>David Held</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2004.03206v1</id>
+    <title>Zipping Segment Trees</title>
+    <updated>2020-04-07T08:48:41Z</updated>
+    <link href="https://arxiv.org/abs/2004.03206v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2004.03206v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Stabbing queries in sets of intervals are usually answered using segment trees. A dynamic variant of segment trees has been presented by van Kreveld and Overmars, which uses red-black trees to do rebalancing operations. This paper presents zipping segment trees - dynamic segment trees based on zip trees, which were recently introduced by Tarjan et al. To facilitate zipping segment trees, we show how to uphold certain segment tree properties during the operations of a zip tree. We present an in-depth experimental evaluation and comparison of dynamic segment trees based on red-black trees, weight-balanced trees and several variants of the novel zipping segment trees. Our results indicate that zipping segment trees perform better than rotation-based alternatives.</summary>
+    <category term="cs.DS" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2020-04-07T08:48:41Z</published>
+    <arxiv:comment>Accepted for publication at SEA 2020</arxiv:comment>
+    <arxiv:primary_category term="cs.DS"/>
+    <author>
+      <name>Lukas Barth</name>
+    </author>
+    <author>
+      <name>Dorothea Wagner</name>
+    </author>
+    <arxiv:doi>10.4230/LIPIcs.SEA.2020.25</arxiv:doi>
+    <link rel="related" href="https://doi.org/10.4230/LIPIcs.SEA.2020.25" title="doi"/>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2512.12151v3</id>
+    <title>Robust and Efficient Penetration-Free Elastodynamics without Barriers</title>
+    <updated>2026-05-28T17:21:03Z</updated>
+    <link href="https://arxiv.org/abs/2512.12151v3" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2512.12151v3" rel="related" type="application/pdf" title="pdf"/>
+    <summary>We introduce a barrier-free optimization framework for non-penetration elastodynamic simulation that matches the robustness of Incremental Potential Contact (IPC) while overcoming its two primary efficiency bottlenecks: (1) reliance on logarithmic barrier functions to enforce non-penetration constraints, which leads to ill-conditioned systems and significantly slows down the convergence of iterative linear solvers; and (2) the time-of-impact (TOI) locking issue, which restricts active-set exploration in collision-intensive scenes and requires a large number of Newton iterations. We propose a novel second-order constrained optimization framework featuring a custom augmented Lagrangian solver that avoids TOI locking by immediately incorporating all requisite contact pairs detected via CCD, enabling more efficient active-set exploration and leading to significantly fewer Newton iterations. By adaptively updating Lagrange multipliers rather than increasing penalty stiffness, our method prevents stagnation at zero TOI while maintaining a well-conditioned system. We further introduce a constraint filtering and decay mechanism to keep the active set compact and stable, along with a theoretical justification of our method's finite-step termination and first-order time integration accuracy under a cumulative TOI-based termination criterion. A comprehensive set of experiments demonstrates the efficiency, robustness, and accuracy of our method. With a GPU-optimized simulator design, our method achieves an up to 103x speedup over GIPC on challenging, contact-rich benchmarks - scenarios that were previously tractable only with barrier-based methods. Our code and data are open-sourced at https://simulation-intelligence.github.io/barrier-free .</summary>
+    <category term="cs.GR" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2025-12-13T03:17:12Z</published>
+    <arxiv:comment>ACM Transactions on Graphics, 2026 (presentation at SIGGRAPH 2026)</arxiv:comment>
+    <arxiv:primary_category term="cs.GR"/>
+    <author>
+      <name>Juntian Zheng</name>
+    </author>
+    <author>
+      <name>Zhaofeng Luo</name>
+    </author>
+    <author>
+      <name>Minchen Li</name>
+    </author>
+    <arxiv:doi>10.1145/3811035</arxiv:doi>
+    <link rel="related" href="https://doi.org/10.1145/3811035" title="doi"/>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2608.18701v1</id>
+    <title>SoftVTBench: A Deformation-Aware Visuo-Tactile Dataset and Benchmark for Deformable-Object Manipulation</title>
+    <updated>2026-08-19T08:58:47Z</updated>
+    <link href="https://arxiv.org/abs/2608.18701v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2608.18701v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Physical interaction quality is central to deformable-object manipulation, yet most benchmarks evaluate task success alone. A policy may complete the task while allowing slip or causing excessive compression. A primary bottleneck is the absence of visuo-tactile datasets that pair policy-visible contact observations with independent physical ground truth over complete tasks. We introduce SoftVTBench, a visuo-tactile dataset for physical-interaction-aware deformable-object manipulation. It contains 4,000 expert demonstrations and more than 50 assets, including volumetric deformable objects and visually matched rigid twins. At 20 Hz, each episode synchronizes multi-view RGB, dual-finger tactile RGB and marker motion, proprioception, language, and binary and continuous gripper actions, alongside evaluator-only finite-element (FEM) states. Building upon this dataset, we establish a closed-loop benchmark that uses fixed object-specific calibration to define the Deformation-aware Success Rate (DSR), which counts a rollout as successful only when it completes the task and keeps peak normalized deformation within tolerance. Across Diffusion Policy, $π_{0.5}$, and FastWAM, all 12 in-distribution configurations contain successful rollouts that violate the deformation tolerance, accounting for 0.7--24% of each configuration's successes. Under distribution shift, visuo-tactile variants achieve higher task success in all six policy--suite comparisons and higher DSR in five, whereas their in-distribution benefits are mixed. These results show that making touch available does not by itself ensure effective multimodal fusion. SoftVTBench therefore provides a common visuo-tactile resource for studying not only whether a policy succeeds, but how it physically interacts with deformable objects and when touch improves that interaction.</summary>
+    <category term="cs.RO" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-08-19T08:58:47Z</published>
+    <arxiv:primary_category term="cs.RO"/>
+    <author>
+      <name>Bowen Jing</name>
+    </author>
+    <author>
+      <name>Mingxin Wang</name>
+    </author>
+    <author>
+      <name>Ruiyang Hao</name>
+    </author>
+    <author>
+      <name>Chenchen Ge</name>
+    </author>
+    <author>
+      <name>Hanwen Shen</name>
+    </author>
+    <author>
+      <name>Junjie He</name>
+    </author>
+    <author>
+      <name>Yang Cui</name>
+    </author>
+    <author>
+      <name>Yiming Hou</name>
+    </author>
+    <author>
+      <name>Weitao Zhou</name>
+    </author>
+    <author>
+      <name>Jiawei Wang</name>
+    </author>
+    <author>
+      <name>Minglei Li</name>
+    </author>
+    <author>
+      <name>Dandan Zhang</name>
+    </author>
+    <author>
+      <name>Ding Zhao</name>
+    </author>
+    <author>
+      <name>Houde Liu</name>
+    </author>
+    <author>
+      <name>Xiaofan Li</name>
+    </author>
+    <author>
+      <name>Si Liu</name>
+    </author>
+    <author>
+      <name>Ping Luo</name>
+    </author>
+    <author>
+      <name>Haibao Yu</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2609.10243v2</id>
+    <title>RoboFolDeX: A Physical-World Benchmark for Long-Horizon Robotic Manipulation of Deformable Objects</title>
+    <updated>2026-09-18T23:44:48Z</updated>
+    <link href="https://arxiv.org/abs/2609.10243v2" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2609.10243v2" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Embodied AI, including vision-language-action and world-action models, must operate reliably in the physical world. Yet methods that perform well in simulation can degrade substantially on real robots, especially in long-horizon deformable-object manipulation, where policies must track changing states and execute reliable multi-stage bimanual interactions. Existing real-robot benchmarks mainly focus on short-horizon rigid-object tasks and offer limited coverage of long-horizon deformable manipulation. We introduce RoboFolDeX, a physical-world benchmark built entirely from real-robot data, with garment folding as its primary task. Since real-robot data collection is costly, RoboFolDeX studies how heterogeneous physical experience can be reused efficiently. The benchmark is organized around four research axes: leveraging human intervention and recovery data collected during deployment; transferring data across tasks, including across garment categories and from rigid to deformable-object manipulation; reusing data across scenes with changes in lighting, background, and layout; and transferring data across robotic embodiments. RoboFolDeX provides 2,000+ hours of real-robot data spanning 20+ tasks and 10+ embodiments. We also establish a fair real-robot evaluation platform for externally submitted policies, with standardized tasks, held-out physical objects, controlled initializations, and a unified execution protocol. The platform is publicly accessible at https://ai.midea.com/#/fold-challenge. We hope RoboFolDeX will serve as a unified testbed for heterogeneous real-robot data reuse and reliable long-horizon deformable manipulation.</summary>
+    <category term="cs.RO" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-09-09T14:33:44Z</published>
+    <arxiv:primary_category term="cs.RO"/>
+    <author>
+      <name>Chenhuan Liu</name>
+    </author>
+    <author>
+      <name>Yi Xu</name>
+    </author>
+    <author>
+      <name>Feng Wu</name>
+    </author>
+    <author>
+      <name>Hanyang Wang</name>
+    </author>
+    <author>
+      <name>Wenxiao Kuai</name>
+    </author>
+    <author>
+      <name>Weihao Ding</name>
+    </author>
+    <author>
+      <name>Shan Wang</name>
+    </author>
+    <author>
+      <name>Yang Liu</name>
+    </author>
+    <author>
+      <name>Shuyong Gao</name>
+    </author>
+    <author>
+      <name>Wenqiang Zhang</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2606.18097v3</id>
+    <title>WireCraft: A Simulation Benchmark for Industrial DLO Manipulation</title>
+    <updated>2026-10-16T00:13:11Z</updated>
+    <link href="https://arxiv.org/abs/2606.18097v3" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2606.18097v3" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Deformable Linear Objects (DLOs), such as wires and cables, are central to industrial assembly. Unlike rigid objects, whose state is captured by a 6-DoF pose, DLOs have an infinite-dimensional configuration space and deform continuously under contact with grippers, fixtures, and the workspace, making them a demanding benchmark for general dexterous manipulation. Despite their importance, policy development and comparison remain difficult: existing benchmarks are often tied to specific hardware setups, lack modular and customizable task assets, or study generic deformable-object tasks without the fixtures relevant to real-world industrial wire manipulation. Few benchmarks align simulation, real-world data, and shared evaluation protocols. To bridge this gap, we introduce WireCraft, a simulation benchmark for industrial DLO manipulation with configurable difficulty and assets, spanning three task families: connector insertion, clip routing, and channel seating. It supports two complementary DLO physics models, articulated and deformable, and the released trajectories come from both simulation and a physical UR5. We benchmark reinforcement learning (RL), imitation learning (IL), and vision-language-action (VLA) policies under shared metrics. Privileged state-based RL solves a representative setting in each task family with over 82% success, confirming the tasks are well-posed. Image-based policies remain less successful across the evaluated tasks, with ACT and DiT VLA falling below privileged State PPO. On a physical UR5, supplementing real demonstrations with simulated data improves success by 15-65 percentage points in the best-performing mixture for each task. These results indicate that industrial DLO manipulation, though tractable under privileged state, remains an open challenge for current vision-based learning.</summary>
+    <category term="cs.RO" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-06-16T15:59:46Z</published>
+    <arxiv:comment>Accepted at CoRL 2026 (Spotlight). Camera-ready version with additional simulation and real-robot experiments. 29 pages including references and appendices</arxiv:comment>
+    <arxiv:primary_category term="cs.RO"/>
+    <author>
+      <name>Chongyu Zhu</name>
+    </author>
+    <author>
+      <name>Ramy ElMallah</name>
+    </author>
+    <author>
+      <name>Hyegang Kim</name>
+    </author>
+    <author>
+      <name>Zachary Tang</name>
+    </author>
+    <author>
+      <name>Jiachen Rao</name>
+    </author>
+    <author>
+      <name>Artem Arutyunov</name>
+    </author>
+    <author>
+      <name>Seungyeon Ha</name>
+    </author>
+    <author>
+      <name>Chi-Guhn Lee</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2210.13066v2</id>
+    <title>DaXBench: Benchmarking Deformable Object Manipulation with Differentiable Physics</title>
+    <updated>2023-03-10T07:27:19Z</updated>
+    <link href="https://arxiv.org/abs/2210.13066v2" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2210.13066v2" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Deformable Object Manipulation (DOM) is of significant importance to both daily and industrial applications. Recent successes in differentiable physics simulators allow learning algorithms to train a policy with analytic gradients through environment dynamics, which significantly facilitates the development of DOM algorithms. However, existing DOM benchmarks are either single-object-based or non-differentiable. This leaves the questions of 1) how a task-specific algorithm performs on other tasks and 2) how a differentiable-physics-based algorithm compares with the non-differentiable ones in general. In this work, we present DaXBench, a differentiable DOM benchmark with a wide object and task coverage. DaXBench includes 9 challenging high-fidelity simulated tasks, covering rope, cloth, and liquid manipulation with various difficulty levels. To better understand the performance of general algorithms on different DOM tasks, we conduct comprehensive experiments over representative DOM methods, ranging from planning to imitation learning and reinforcement learning. In addition, we provide careful empirical studies of existing decision-making algorithms based on differentiable physics, and discuss their limitations, as well as potential future directions.</summary>
+    <category term="cs.RO" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2022-10-24T09:33:59Z</published>
+    <arxiv:comment>ICLR 2023 (Oral)</arxiv:comment>
+    <arxiv:primary_category term="cs.RO"/>
+    <author>
+      <name>Siwei Chen</name>
+    </author>
+    <author>
+      <name>Yiqing Xu</name>
+    </author>
+    <author>
+      <name>Cunjun Yu</name>
+    </author>
+    <author>
+      <name>Linfeng Li</name>
+    </author>
+    <author>
+      <name>Xiao Ma</name>
+    </author>
+    <author>
+      <name>Zhongwen Xu</name>
+    </author>
+    <author>
+      <name>David Hsu</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2107.05814v2</id>
+    <title>A barrier method for frictional contact on embedded interfaces</title>
+    <updated>2022-02-28T01:25:29Z</updated>
+    <link href="https://arxiv.org/abs/2107.05814v2" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2107.05814v2" rel="related" type="application/pdf" title="pdf"/>
+    <summary>We present a barrier method for treating frictional contact on interfaces embedded in finite elements. The barrier treatment has several attractive features, including: (i) it does not introduce any additional degrees of freedom or iterative steps, (ii) it is free of inter-penetration, (iii) it avoids an ill-conditioned matrix system, and (iv) it allows one to control the solution accuracy directly. We derive the contact pressure from a smooth barrier energy function that is designed to satisfy the non-penetration constraint. Likewise, we make use of a smoothed friction law in which the stick-slip transition is described by a continuous function of the slip displacement. We discretize the formulation using the extended finite element method to embed interfaces inside elements, and devise an averaged surface integration scheme that effectively provides stable solutions without traction oscillations. Subsequently, we develop a way to tailor the parameters of the barrier method to embedded interfaces, such that the method can be used without parameter tuning. We verify and investigate the proposed method through numerical examples with varied levels of complexity. The numerical results demonstrate that the proposed method is remarkably robust for challenging frictional contact problems, while requiring low cost comparable to that of the penalty method.</summary>
+    <category term="math.NA" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2021-07-13T02:25:33Z</published>
+    <arxiv:primary_category term="math.NA"/>
+    <arxiv:journal_ref>Comput. Methods Appl. Mech. Engrg. 393 (2021) 114820</arxiv:journal_ref>
+    <author>
+      <name>Yidong Zhao</name>
+    </author>
+    <author>
+      <name>Jinhyun Choo</name>
+    </author>
+    <author>
+      <name>Yupeng Jiang</name>
+    </author>
+    <author>
+      <name>Minchen Li</name>
+    </author>
+    <author>
+      <name>Chenfanfu Jiang</name>
+    </author>
+    <author>
+      <name>Kenichi Soga</name>
+    </author>
+    <arxiv:doi>10.1016/j.cma.2022.114820</arxiv:doi>
+    <link rel="related" href="https://doi.org/10.1016/j.cma.2022.114820" title="doi"/>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2606.04206v1</id>
+    <title>DLO-Lab: Benchmarking Deformable Linear Object Manipulations with Differentiable Physics</title>
+    <updated>2026-06-02T20:49:44Z</updated>
+    <link href="https://arxiv.org/abs/2606.04206v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2606.04206v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>We address the challenge of enabling robots to manipulate deformable linear objects (DLOs), such as ropes, cables, and rubber bands. Prior work has primarily focused on narrow, task-specific problems, often relying on real-world demonstrations or handcrafted heuristics. Such approaches, however, struggle to scale to the wide variety of materials and tasks encountered in practice, and collecting sufficiently diverse real-world data is often impractical. Additionally, existing simulation environments offer limited support for the broad spectrum of material behaviors necessary for generalizable DLO manipulation. To overcome these limitations, we introduce a differentiable simulator explicitly designed for versatile DLO manipulation. Our simulator models a wide range of material properties-including (in)extensibility, elasticity, bending plasticity, and complex interactions with other objects-providing a robust foundation for learning and evaluating manipulation skills. Building on this simulator, we propose a benchmark suite of representative tasks that highlight the unique challenges of DLO manipulation. The successful execution of these tasks is often hindered by the topological complexity and grasp sensitivity inherent to DLOs. Therefore, we introduce a specialized DLO agent that explicitly manages these challenges by proposing strategic grasping points and decomposing long-horizon tasks to maximize control authority. Finally, we evaluate various policy-learning algorithms using our framework, alongside sim-to-real transfer experiments, demonstrating our platform's potential to advance DLO manipulation.</summary>
+    <category term="cs.RO" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-06-02T20:49:44Z</published>
+    <arxiv:comment>ICML 2026, the project page: https://dlo-lab-26.github.io/</arxiv:comment>
+    <arxiv:primary_category term="cs.RO"/>
+    <author>
+      <name>Junyi Cao</name>
+    </author>
+    <author>
+      <name>Yian Wang</name>
+    </author>
+    <author>
+      <name>Ziyan Xiong</name>
+    </author>
+    <author>
+      <name>Chunru Lin</name>
+    </author>
+    <author>
+      <name>Zhehuan Chen</name>
+    </author>
+    <author>
+      <name>Chuang Gan</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2408.12593v1</id>
+    <title>Automating Deformable Gasket Assembly</title>
+    <updated>2024-08-22T17:57:03Z</updated>
+    <link href="https://arxiv.org/abs/2408.12593v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2408.12593v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>In Gasket Assembly, a deformable gasket must be aligned and pressed into a narrow channel. This task is common for sealing surfaces in the manufacturing of automobiles, appliances, electronics, and other products. Gasket Assembly is a long-horizon, high-precision task and the gasket must align with the channel and be fully pressed in to achieve a secure fit. To compare approaches, we present 4 methods for Gasket Assembly: one policy from deep imitation learning and three procedural algorithms. We evaluate these methods with 100 physical trials. Results suggest that the Binary+ algorithm succeeds in 10/10 on the straight channel whereas the learned policy based on 250 human teleoperated demonstrations succeeds in 8/10 trials and is significantly slower. Code, CAD models, videos, and data can be found at https://berkeleyautomation.github.io/robot-gasket/</summary>
+    <category term="cs.RO" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.CV" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2024-08-22T17:57:03Z</published>
+    <arxiv:comment>Content without Appendix accepted for IEEE CASE 2024</arxiv:comment>
+    <arxiv:primary_category term="cs.RO"/>
+    <author>
+      <name>Simeon Adebola</name>
+    </author>
+    <author>
+      <name>Tara Sadjadpour</name>
+    </author>
+    <author>
+      <name>Karim El-Refai</name>
+    </author>
+    <author>
+      <name>Will Panitch</name>
+    </author>
+    <author>
+      <name>Zehan Ma</name>
+    </author>
+    <author>
+      <name>Roy Lin</name>
+    </author>
+    <author>
+      <name>Tianshuang Qiu</name>
+    </author>
+    <author>
+      <name>Shreya Ganti</name>
+    </author>
+    <author>
+      <name>Charlotte Le</name>
+    </author>
+    <author>
+      <name>Jaimyn Drake</name>
+    </author>
+    <author>
+      <name>Ken Goldberg</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2611.31577v1</id>
+    <title>FabricBench: A Standardized Policy Benchmark for Bimanual Fabric Manipulation with a Contact-Driven Deformable Simulator</title>
+    <updated>2026-11-23T21:19:02Z</updated>
+    <link href="https://arxiv.org/abs/2611.31577v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2611.31577v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Fabric manipulation challenges robot policies with changing geometry, self-occlusion, and contact, yet standardized evaluation remains focused on rigid objects. We introduce FabricBench, a benchmark for bimanual fabric manipulation with six tasks spanning garments, silk, and bags, 10,000 simulation-ready assets, and controlled tests of configuration and appearance generalization. Built on an open-source solver in Newton, our simulator enables stable bimanual grasping, holding, and release through contact forces, without artificial attachment. Redesigned cloth-rigid contact and bidirectional force coupling support interactions among robot arms, fabric, and free rigid objects, allowing a bag to support its contents and transmit their weight to the grippers. In a controlled grasp-hold-release evaluation, our solver succeeds in all 45 trials, compared with none for the tested baseline configurations. Evaluating six representative policies, including vision-language-action models and world action models, reveals substantial remaining challenges: the best policy achieves 77% average success, while no policy exceeds 36% on long-horizon T-shirt folding. Under the most deformed initial T-shirt configurations, success falls to 6-14% across policies, with larger drops than under the evaluated appearance shifts. Zero-shot deployment of $π_{0.5}$ on a real robot largely preserves task difficulty ordering across six tasks (Spearman $ρ=0.94$). These results establish FabricBench as a reproducible testbed for measuring fabric-manipulation capabilities and exposing limitations in configuration generalization. The project website is available at https://fabricbench.github.io/.</summary>
+    <category term="cs.RO" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-11-23T21:19:02Z</published>
+    <arxiv:primary_category term="cs.RO"/>
+    <author>
+      <name>Wenkang Hu</name>
+    </author>
+    <author>
+      <name>Haoran Wang</name>
+    </author>
+    <author>
+      <name>Liu Liu</name>
+    </author>
+    <author>
+      <name>Wenchao Huang</name>
+    </author>
+    <author>
+      <name>Yiji Chen</name>
+    </author>
+    <author>
+      <name>Mengao Zhao</name>
+    </author>
+    <author>
+      <name>Xincheng Tang</name>
+    </author>
+    <author>
+      <name>Zhengjie Shu</name>
+    </author>
+    <author>
+      <name>Lai Jiang</name>
+    </author>
+    <author>
+      <name>Wei Li</name>
+    </author>
+    <author>
+      <name>Zhendong Wang</name>
+    </author>
+    <author>
+      <name>Zhizhong Su</name>
+    </author>
+    <author>
+      <name>Huamin Wang</name>
+    </author>
+    <author>
+      <name>Ruigang Yang</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2610.26765v1</id>
+    <title>HandsOn: A Large-Scale Simulation Benchmark for Generalizable Dexterous Manipulation</title>
+    <updated>2026-10-19T17:22:48Z</updated>
+    <link href="https://arxiv.org/abs/2610.26765v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2610.26765v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>General-purpose manipulation requires reliable behavior across embodiments, objects, and task demands. We introduce HandsOn, a composable simulation platform and benchmark for cross-embodiment dexterous manipulation. It supports five robotic arms, six dexterous hands, and approximately 200 rigid, articulated, and deformable assets in randomized scenes. The benchmark pairs 18,000 curated human demonstrations with 66 human-verified tasks: Core-50 supports demonstration-based learning and execution tests, while Transfer-16 evaluates asset and relation transfer, skill composition, and deformable manipulation without target-task training demonstrations. Qualitative real-robot rollouts illustrate sim-to-real transfer. Across diffusion, vision-language-action, world-action, and prompted VLM-based methods, the best trained multi-task policy achieves 29.1% Core-50 success. Without benchmark finetuning, GPT-6 using move_eef for palm-and-finger control achieves 5.2% on Core-50 and 1.9% on Transfer-16 over 660 trials. Trained-policy stage diagnostics expose failures in contact establishment, action coordination, and maintaining achieved goals, with additional sequencing errors in composed tasks. HandsOn provides a shared basis for investigating manipulation generalization and the limits of reliable physical interaction.</summary>
+    <category term="cs.RO" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-10-19T17:22:48Z</published>
+    <arxiv:comment>56 pages, including appendices</arxiv:comment>
+    <arxiv:primary_category term="cs.RO"/>
+    <author>
+      <name>Tianwei Luo</name>
+    </author>
+    <author>
+      <name>Yiming He</name>
+    </author>
+    <author>
+      <name>Hongjin Wu</name>
+    </author>
+    <author>
+      <name>Ting Pan</name>
+    </author>
+    <author>
+      <name>Debin Ren</name>
+    </author>
+    <author>
+      <name>Haorui Guo</name>
+    </author>
+    <author>
+      <name>Junlin Yang</name>
+    </author>
+    <author>
+      <name>Yuxin Zuo</name>
+    </author>
+    <author>
+      <name>Zhehao Kou</name>
+    </author>
+    <author>
+      <name>Kaisen Yang</name>
+    </author>
+    <author>
+      <name>Zhuoqun Lai</name>
+    </author>
+    <author>
+      <name>Yi Ding</name>
+    </author>
+    <author>
+      <name>Jiale Yu</name>
+    </author>
+    <author>
+      <name>Yuchen Zhang</name>
+    </author>
+    <author>
+      <name>Zijie Qiu</name>
+    </author>
+    <author>
+      <name>Haozhan Li</name>
+    </author>
+    <author>
+      <name>Ning Ding</name>
+    </author>
+  </entry>
+</feed>
