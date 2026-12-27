@@ -1,0 +1,110 @@
+diff --git a/benchmarks/nist_atb1/v1/sim/panda_insert.py b/benchmarks/nist_atb1/v1/sim/panda_insert.py
+index 5143a07..ccad9c4 100644
+--- a/benchmarks/nist_atb1/v1/sim/panda_insert.py
++++ b/benchmarks/nist_atb1/v1/sim/panda_insert.py
+@@ -31,18 +31,20 @@ BARRIER_KAPPA = 20.0
+ W_WALL = 2 * math.pi * R_HOLE / N_SEG * 1.15
+ 
+ 
+-def barrier_force(model, data, gid, dhat=BARRIER_DHAT, kappa=BARRIER_KAPPA, fcap=300.0):
++def barrier_force(model, data, gid, dhat=BARRIER_DHAT, kappa=BARRIER_KAPPA, fcap=300.0, cdamp=0.0, gmin=1e-8):
+     """3D barrier prototype (R3): peg axis segment vs the 72 wall boxes.
+ 
+     Explicit force, barrier potential b = -kappa (dhat-g)^2 ln(g/dhat) on the
+-    gap g between the peg cylinder and the closest wall point. Returns (F, pen, |F|).
++    gap g between the peg cylinder and the closest wall point. Returns (F, pen, |F|, M),
++    with M the moment of the barrier forces about the peg geom centre c, so the applied
++    wrench is the resultant of the per-point forces rather than a pure force at the COM.
+     """
+     c = data.geom_xpos[gid]
+     ax = data.geom_xmat[gid].reshape(3, 3)[:, 2]
+     bottom = c + PEG_HALF_L * ax
+     top = c - PEG_HALF_L * ax
+     if bottom[2] > PLATE_TOP + 0.002 or top[2] < PLATE_BOT:
+-        return np.zeros(3), 0.0, 0.0
++        return np.zeros(3), 0.0, 0.0, np.zeros(3)
+ 
+     T, H, W = 0.0003, 0.004, W_WALL
+     Rc = R_HOLE + T / 2
+@@ -50,7 +52,15 @@ def barrier_force(model, data, gid, dhat=BARRIER_DHAT, kappa=BARRIER_KAPPA, fcap
+     pts = [bottom + (top - bottom) * (k / 4.0) for k in range(5)]
+ 
+     F = np.zeros(3)
++    M = np.zeros(3)
+     pen = 0.0
++    peg_body = model.geom_bodyid[gid]
++    vc = np.zeros(3)
++    wc = np.zeros(3)
++    if cdamp > 0.0:
++        res = np.zeros(6)
++        mujoco.mj_objectVelocity(model, data, mujoco.mjtObj.mjOBJ_XBODY, peg_body, res, 0)
++        wc, vc = res[:3], res[3:]
+     for i in range(N_SEG):
+         th = 2 * math.pi * i / N_SEG
+         cth, sth = math.cos(th), math.sin(th)
+@@ -77,13 +87,19 @@ def barrier_force(model, data, gid, dhat=BARRIER_DHAT, kappa=BARRIER_KAPPA, fcap
+                 nz = nz_l
+                 gap = dist - R_PEG
+             if gap < dhat:
+-                gg = max(gap, 1e-8)
++                gg = max(gap, gmin)
+                 u = max(0.0, dhat - gg)
+                 mag = kappa * (2 * u * math.log(dhat / gg) + u * u / gg)
++                nvec = np.array([nx, ny, nz])
++                if cdamp > 0.0:
++                    vp = vc + np.cross(wc, p - c)
++                    mag = mag + cdamp * max(0.0, -float(np.dot(vp, nvec)))
+                 mag = min(mag, fcap)
+-                F += mag * np.array([nx, ny, nz])
++                fi = mag * nvec
++                F += fi
++                M += np.cross(p - c, fi)
+                 pen = max(pen, max(0.0, -gap))
+-    return F, pen, float(np.linalg.norm(F))
++    return F, pen, float(np.linalg.norm(F)), M
+ 
+ 
+ PEG_COMPLIANT_BLOCK = (
+@@ -219,6 +235,7 @@ def run(solver="pgs", offset_mm=0.10, speed_mm_s=5.0, depth_mm=13.0, dt=0.0005,
+     last_bottom = None
+     frames = []
+     trace = []
++    dbg = [] if os.environ.get("PANDA_DEBUG") else None
+ 
+     os.environ.setdefault("MUJOCO_GL", "egl")
+     renderer = None
+@@ -281,13 +298,14 @@ def run(solver="pgs", offset_mm=0.10, speed_mm_s=5.0, depth_mm=13.0, dt=0.0005,
+         data.ctrl[:7] = q_target + data.qfrc_bias[:7] / GAINS
+ 
+         bf = np.zeros(3)
++        bM = np.zeros(3)
+         bpen = 0.0
+         bmag = 0.0
+         if contact == "barrier":
+-            bf, bpen, bmag = barrier_force(model, data, gid)
++            bf, bpen, bmag, bM = barrier_force(model, data, gid)
+             peg_body = model.geom_bodyid[gid]
+             data.xfrc_applied[peg_body, :3] = bf
+-            data.xfrc_applied[peg_body, 3:] = 0.0
++            data.xfrc_applied[peg_body, 3:] = bM
+ 
+         mujoco.mj_step(model, data)
+ 
+@@ -317,6 +335,9 @@ def run(solver="pgs", offset_mm=0.10, speed_mm_s=5.0, depth_mm=13.0, dt=0.0005,
+             max_force = max(max_force, abs(arr[0]))
+         if k % 50 == 0:
+             trace.append([round(t, 4), round(float(bottom[2]), 6), round(force_now, 4), round(pen_now, 2)])
++        if dbg is not None and k % 10 == 0:
++            dbg.append([round(t, 4), round(float(bottom[2]), 6), round(bmag, 3), round(bpen * 1e6, 1),
++                        [round(float(x), 6) for x in data.qpos[7:11]], round(float(data.qvel[7]), 4)])
+ 
+         max_track_err = max(max_track_err, np.linalg.norm(data.xpos[hid] - hand_t))
+ 
+@@ -369,6 +390,7 @@ def run(solver="pgs", offset_mm=0.10, speed_mm_s=5.0, depth_mm=13.0, dt=0.0005,
+         "strict_success": bool(final_depth >= 2.5),
+         "tilt_deg": tilt_deg,
+         "compliant": compliant,
++        **({"dbg": dbg} if dbg is not None else {}),
+         "peg_tip_x_mm": round(float(tip0[0]) * 1e3, 4),
+         "n_frames": len(frames),
+         "trace": trace,

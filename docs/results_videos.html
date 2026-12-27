@@ -54,6 +54,7 @@ video{width:100%;border-radius:8px;background:#000;display:block;margin:8px 0 2p
 <li>去修（半天–1 天，可能失败）：比如先软接触把误差收敛到小值再开 barrier，或者给 barrier 的 Hessian 加上限（阻尼）；成了就是一个加分点。</li>
 </ul>
 <p><span class="pill p-alt">推荐：先写成局限</span>修可以以后做；现在把时间留给决策 3 更值。</p>
+<p><b>【2026-12-27 更新】已按你的意思试了修</b>：补力矩、换 CG/Newton、时间步 ÷10、力上限降到 2 N、加阻尼、调硬限位、把 barrier 在 g→0 正则化——七种试法全都没修干净（能插进去但腕子仍剧烈振荡、最大穿透 2000 µm）。根因定量：弹簧腕只能扛 0.4 N（200 N/m × 2 mm），而 barrier 现场要 3 N 量级；显式刚硬力 × 1 克重的销 → 稳定时间步要 17 µs 而我们用 500 µs。<b>结论改成：写进局限</b>；要真修得把 barrier 做成隐式（像 Newton 那个 d̂）。证据见 <code>research/attempt_fix2_compliant_barrier.patch</code> 与 <a href="from_scratch_summary.html#s6">总结页第 6 节</a>。</p>
 </div>
 
 <div class="dec">

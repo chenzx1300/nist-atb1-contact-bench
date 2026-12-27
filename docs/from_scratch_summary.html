@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>从零讲清：装配仿真的「接触模型 vs 求解器」——我们做了什么、为什么、结论是什么</title>
+<style>
+body{margin:0;background:#0e1217;color:#e6ecf3;font:16px/1.9 -apple-system,"Noto Sans CJK SC","PingFang SC",sans-serif}
+.wrap{max-width:1040px;margin:0 auto;padding:34px 22px 120px}
+h1{font-size:25px;margin:0 0 4px;line-height:1.4}
+h2{font-size:20px;margin:44px 0 8px;color:#9fcbff;border-left:4px solid #3d7eea;padding-left:10px}
+h3{font-size:16.5px;margin:22px 0 4px;color:#cfe3ff}
+.sub{color:#8a97a6;font-size:13.5px}
+.card{background:#161b22;border:1px solid #26303c;border-radius:12px;padding:14px 18px;margin:12px 0}
+.big{font-size:18px;font-weight:600}
+.tldr{background:#121e2a;border:1px solid #2c4661}
+table{width:100%;border-collapse:collapse;font-size:13.5px;margin:8px 0}
+td,th{border-bottom:1px solid #25303c;padding:6px 6px;text-align:left;vertical-align:top}
+th{color:#8a97a6;font-weight:600}
+.ok{color:#58d18a}.warn{color:#f0b34a}.bad{color:#f2706e}.mute{color:#8a97a6}
+code{background:#1d2530;padding:1px 6px;border-radius:5px;font-size:13px;color:#ffd9a0}
+a{color:#7fb5ff}
+ul,ol{margin:6px 0 6px 22px;padding:0} li{margin:5px 0}
+video{width:100%;border-radius:8px;background:#000;display:block;margin:8px 0 2px}
+.cap{font-size:13px;color:#8a97a6;margin:0 0 14px}
+.analogy{background:#1a2416;border:1px solid #2f4a2c;border-radius:10px;padding:10px 14px;margin:10px 0;font-size:15px}
+.analogy b{color:#a6e08a}
+.two{display:flex;gap:14px;flex-wrap:wrap}
+.two>div{flex:1 1 300px}
+.kbd{color:#ffd9a0}
+</style></head><body><div class="wrap">
+
+<h1>从零讲清：装配仿真里「接触模型 vs 求解器」——我们做了什么、为什么、结论</h1>
+<div class="sub">2026-12-27 · 所有数字来自 <code>benchmarks/nist_atb1/v1/results/*.json</code>，视频在 <code>docs/videos/</code> ·
+  <a href="results_videos.html">视频对比页</a> · <a href="overall_report.html">整体汇报</a> · <a href="ab_results_report.html">A+B 落地</a> · <a href="index.html">首页</a></div>
+
+<div class="card tldr">
+<div class="big">一页纸结论（先看这个，后面全是解释）</div>
+<ol>
+<li><b>我们要回答的问题</b>：工业机器人「把销子插进孔里」「把卡扣压进槽里」这类紧配合装配，在力学仿真里经常穿模、卡住。到底是<b>求解器</b>不够好，还是<b>描述接触的模型</b>不对？</li>
+<li><b>答案</b>：是<b>接触模型</b>。同一套 4 mm 销 / 0.104 mm 孔（单边间隙 52 微米），三种求解器（PGS / CG / Newton）用「软接触」时几乎一模一样地失败——穿透 32 微米、卡在 2.1 mm 进不去；把接触换成 <b>barrier</b>（一种「贴近了就不许穿」的接触模型），穿透变 0、插到底 2.95 mm、峰值力从 17.7 N 降到 3.2 N。</li>
+<li><b>为什么</b>（一句话）：软接触像一张床垫，允许你陷进去才顶你——一陷 32 微米，52 微米的间隙就没了；barrier 像玻璃板，靠近就顶、越近越顶得狠，根本不给穿的机会。求解器只是「多准地解这个模型」，模型错了，解得多准都是错的。</li>
+<li><b>它的软肋</b>（诚实记下）：给机器人装上「柔顺手腕」（弹簧夹爪）后，barrier 会产生巨大接触力，显式求解被打爆（穿透 ~2 mm、力 1–3 kN）。我试了 6 种修法都没修干净，原因已定量说清（见第 6 节）。</li>
+<li><b>柔性体（卡扣、密封条）</b>：同一套故事成立——MuJoCo 里开实验性 <code>ipc</code>（一种 barrier 类的接触）后，rj45 卡扣穿透 582 µm → 0；自建密封条对<b>静态槽壁</b> 737 µm → 0（剩下的 496 µm 是「运动压头」穿软体，MuJoCo 的 IPC 本来就不管运动刚体）。</li>
+<li><b>连 Newton 都改了</b>：Newton 自带的 barrier 起点是粒子半径的一半（3 mm 粒子要穿 1.5 mm 才起作用，微米级等于没有）。我们给它内核加了一个可设的 d̂ barrier（+42 行，默认关），在官方「布接球」场景上把穿透从 7926 µm 压到 1263 µm，也测出了它的稳定门槛。</li>
+</ol>
+</div>
+
+<h2>1. 为什么做这件事（动机，大白话）</h2>
+<div class="card">
+<p>工厂里装配的精度是<b>几十微米</b>量级：一个 4 mm 的钢销插进 4.104 mm 的孔，四周每边只留 52 微米（一根头发丝约 70 微米）。机器人靠视觉和力控把这根销子对准、插进去，还要「手感」——太大力会卡、会刮。</p>
+<p>今天做这类事情，越来越多先用<b>物理仿真</b>练：仿真里把插一万次练出策略，再搬到真机上。如果仿真本身“假”——比如销子和孔壁互相穿过 30 微米还装作没事——那练出来的机器人到真机上就会卡住或者硬怼。</p>
+<p><b>所以我们要能信得过的仿真。</b>业内的默认做法是“仿真卡住了就换求解器 / 调参数”（便宜）。我们想回答：<b>到底是求解器不好，还是接触模型不对？</b> 因为如果答案是后者，那换求解器是白费力气，得换模型。</p>
+</div>
+
+<h2>2. 第一性原理：仿真里的「接触」到底怎么算</h2>
+
+<h3>2.1 真实世界：两个东西接触 = 电子云互相排斥，几乎不可压缩</h3>
+<p>你拿铁销往铁孔里插，原子与原子之间只要有 0.1 纳米的重叠，斥力就急剧增大——所以你感觉“硬”。</p>
+
+<h3>2.2 仿真里的两种主流做法</h3>
+<div class="two">
+<div class="card">
+<b>① 软接触（penalty / 弹簧模型）</b><br>
+规则：<b>允许重叠一点点</b>，然后用一根“看不见的弹簧”按重叠量给力：F = k × 重叠量。<br>
+类比：<span class="analogy" style="display:inline"><b>床垫</b>——你坐上去会陷下去，陷得越深顶得越硬。</span>
+<ul>
+<li>优点：简单、稳定、算得快；接触了就有力，力度随穿透平滑增加。</li>
+<li>要命的地方：<b>不重叠就没力</b>。想让它硬一点，就把 k 调大，但太大数值会炸；调小了就允许“穿进去”。</li>
+</ul>
+</div>
+<div class="card">
+<b>② barrier / 约束式接触（硬接触）</b><br>
+规则：定义一条“不许越过”的界线 d̂。当两个面快贴上时，力就像对数墙：<b>距离趋近 0 时，力趋于无穷</b>（数学上写 −κ·(d̂−g)²·ln(g/d̂)，g 是间隙）。<br>
+类比：<span class="analogy" style="display:inline"><b>玻璃板</b>——还没碰到就感到推力，越近顶得越狠，穿不过去。</span>
+<ul>
+<li>优点：<b>不允许穿透</b>（理论上可以做到 0 穿透）；力是“该多大就多大”，不是“穿多少给多少”。</li>
+<li>要命的地方：刚硬 → 数值上难解（需要隐式/专门算法），实现复杂。</li>
+</ul>
+</div>
+</div>
+<div class="card">
+<b>为什么 52 微米的间隙这么敏感？</b> 算一下：软接触“允许 30 微米穿透”，而间隙只有 52 微米 → 相当于这条缝被吃掉 60%。再往下插，几何上已经“撞上了”，于是它要么停住（卡死），要么靠巨大接触力硬挤（17 N，真实装配不需要这么大）。这就是软接触在紧配合上必死的道理。
+</div>
+
+<h2>3. 求解器是什么，为什么换它没用</h2>
+<div class="card">
+<p>仿真每一步都要解一大堆方程：「每个关节这一瞬间的加速度（进而速度、位置）是多少，才能同时满足马达的力矩、重力和接触力？」这堆方程组的求解方法就叫<b>求解器</b>。常见的：</p>
+<ul>
+<li><b>PGS</b>（投影高斯-赛德尔）：迭代一点点逼近，快，最常用；</li>
+<li><b>CG</b>（共轭梯度）：另一种迭代法，收敛快一些；</li>
+<li><b>Newton</b>（牛顿法）：用二阶导数，理论上更准，代价高一点。</li>
+</ul>
+<p><b>类比</b>：三个都在解同一道方程。如果方程本身写错了（接触模型允许穿 30 微米），那不管用哪种解法，解出来都是“穿 30 微米”。<br>
+<b>实测就是这么回事</b>：同场景、同样软接触，PGS/CG/Newton 三路穿透 31.7 / 31.8 / 31.7 µm，插入深度 2.17 / 2.17 / 2.07 mm，峰值力 17.7 / 16.2 / 21.1 N —— 差异在“都失败”这件事面前没有意义。</p>
+</div>
+
+<h2>4. 我们怎么评：NIST ATB1 基准与指标</h2>
+<div class="card">
+<p><b>基准</b>：美国 NIST 公开的「装配任务基准 1」（Assembly Task Board 1，ATB1）：一根 4 mm 的圆销插进一个 4.104 mm 的孔（真实数据来自 NIST，详见仓库 <code>README.md</code> 与 <code>THIRD_PARTY.md</code>）。</p>
+<p><b>我们搭的试验台</b>：Franka Panda 机械臂 + 一块带孔的板。为了能重复、便宜，孔用 72 个小方块拼成的圆（说明：是<b>代理几何</b>，不是 NIST 的原始 CAD —— 这一点不写明白就是吹牛）。</p>
+<p><b>四个指标</b>：</p>
+<ul>
+<li><b>插入深度</b>：最后插进去多少 mm（插到底 2.95 mm 才算成功，我们门槛 2.5 mm）；</li>
+<li><b>最大穿透</b>：几何穿进孔壁多深（µm）；</li>
+<li><b>最大接触力</b>：插的过程中最大法向力（N）；</li>
+<li><b>跟踪误差</b>：手臂有没有“跟不上”指令。</li>
+</ul>
+<p><b>变量</b>：横向偏移（销子准备得不准，0–0.10 mm）、倾斜（1°）、夹持方式（刚性 vs 顺应弹簧）、夹持松紧（层 L2 自由抓取）。</p>
+</div>
+
+<h2>5. 结果：视频 + 数字</h2>
+
+<h3>① 核心对照：0.10 mm 偏移，软接触 vs barrier</h3>
+<video controls playsinline preload="metadata" poster="videos/posters/v0_vs_v3.jpg" src="videos/panda_soft_vs_barrier_offset010.mp4"></video>
+<p class="cap">左软接触：卡在 2.17 mm，穿透 31.7 µm，峰值力 17.67 N。右 barrier：插到底 2.95 mm，穿透 0，峰值力 3.16 N。</p>
+
+<h3>② 换求解器没用：PGS / CG / Newton 三路都卡住</h3>
+<video controls playsinline preload="metadata" poster="videos/posters/solvers.jpg" src="videos/panda_solvers_offset010.mp4"></video>
+<p class="cap">三路软接触：穿透 31.7 / 31.8 / 31.7 µm，深度 2.17 / 2.17 / 2.07 mm，峰值力 17.67 / 16.20 / 21.06 N。</p>
+
+<table>
+<tr><th>偏移</th><th>接触</th><th>求解器</th><th>深度 mm</th><th>穿透 µm</th><th>峰值力 N</th><th>成功</th></tr>
+<tr><td rowspan="4">0.05</td><td>软</td><td>PGS / CG / Newton</td><td>2.937 / 2.937 / 2.937</td><td>0</td><td>0</td><td class="ok">✓</td></tr>
+<tr><td>barrier</td><td>PGS</td><td>2.942</td><td>0</td><td>0.88</td><td class="ok">✓</td></tr>
+<tr><td rowspan="3">0.08</td><td>软</td><td>PGS / CG / Newton</td><td>2.053 / 1.542 / 2.345</td><td>26.2</td><td>16.1 / 16.8 / 16.0</td><td class="bad">✗</td></tr>
+<tr><td>barrier</td><td>PGS</td><td>2.947</td><td>0</td><td>2.14</td><td class="ok">✓</td></tr>
+<tr><td rowspan="2">0.10</td><td>软</td><td>PGS / CG / Newton</td><td>2.172 / 2.172 / 2.074</td><td>31.7 / 31.8 / 31.7</td><td>17.7 / 16.2 / 21.1</td><td class="bad">✗</td></tr>
+<tr><td>barrier</td><td>PGS</td><td>2.950</td><td>0</td><td>3.16</td><td class="ok">✓</td></tr>
+</table>
+
+<h3>③ 1° 倾斜：软接触从 0.05 mm 起就失败，barrier 全通</h3>
+<video controls playsinline preload="metadata" poster="videos/posters/tilt_cmp.jpg" src="videos/panda_tilt_soft_vs_barrier_offset010.mp4"></video>
+<p class="cap">左软接触（1° + 0.10 mm）：深度 0.00 mm、13.71 N、穿透 42.6 µm。右 barrier：2.95 mm、0 穿透、4.23 N。四个偏移 0–0.10 mm barrier 全部 2.94–2.95 mm。</p>
+
+<h3>④ 软肋：顺应夹持（弹簧夹爪）下 barrier 会爆</h3>
+<video controls playsinline preload="metadata" poster="videos/posters/comp_cmp.jpg" src="videos/panda_compliant_soft_vs_barrier_offset010.mp4"></video>
+<p class="cap">左软接触 + 顺应：2.93 mm、穿透 40.2 µm、力 0.24 N（稳）。右 barrier + 顺应：数值爆炸，穿透 1925 µm、峰值力 1521 N（销被弹出去）。</p>
+
+<h3>⑤ L2 层：松手抓取（10 N 力控夹持、靠摩擦带销）</h3>
+<video controls playsinline preload="metadata" poster="videos/posters/l2_cmp.jpg" src="videos/panda_l2_soft_vs_barrier_offset010.mp4"></video>
+<p class="cap">0.10 mm 偏移：软接触只进了 0.007 mm（失败）；barrier 4.577 mm 成功。0.00–0.08 mm 两边都能插（软 4.58–4.60、barrier 4.577）。</p>
+
+<h2 id="s6">6. barrier 的软肋：为什么「顺应夹持」就炸（第一性原理）</h2>
+<div class="card">
+<p><b>顺应夹持是什么</b>：真机器人臂末端常装一个“软手腕”（含弹簧的夹持法兰，RCC），目的是让销子碰到孔沿时自己能晃一晃对准孔。我们的模型：横向两根弹簧 k=200 N/m，能歪 ±2 mm；转角两根扭簧 kth=20 N·m/rad，能歪 ±2°。</p>
+<p><b>为什么 barrier 在这里就乱</b>：barrier 的力在间隙接近 0 时以 1/g 的速度暴涨（在 0.2 µm 时刚度约 8×10⁷ N/m）。销子本身只有 1 克重（加关节惯性约 6 克）。这种「刚硬接触 × 轻物体」的显式积分有稳定性上限：时间步必须 ≲ 2√(m/k) ≈ 17 微秒，而我们用的是 500 微秒；更直观地说，弹簧腕的承载上限只有 200 N/m × 2 mm = <b>0.4 N</b>，而 barrier 现场需要的力在 3 N 量级——是它的 8 倍。于是销子被顶着撞到行程极限，值蹦到两三千牛，仿真就乱了。</p>
+<p><b>我试过的修法（全部记录在 <code>research/attempt_fix2_compliant_barrier.patch</code>）</b>：</p>
+<table>
+<tr><th>修法</th><th>结果（0.10 mm，顺应 + barrier）</th></tr>
+<tr><td>把力按杠杆正确施加（补力矩，而非只给质心力）</td><td>深度 0 → 1.237 mm，仍穿透 2000 µm、力 1720 N</td></tr>
+<tr><td>换求解器 CG / Newton</td><td>1.749 / 1.645 mm，仍 2000 µm、1939 / 2044 N</td></tr>
+<tr><td>时间步 ÷10（2e-4 / 1e-4 / 5e-5 s）</td><td>仍 2000 µm（不收敛）</td></tr>
+<tr><td>力上限 300 → 30 / 10 / 5 / 2 N</td><td>深度 2.484 / 2.134 / 2.855 / 2.899 mm，仍 2000 µm</td></tr>
+<tr><td>加粘性阻尼 0.05–2</td><td>更糟（穿透 2000 µm，力到 4218 N）</td></tr>
+<tr><td>把柔顺关节的行程限位约束调硬</td><td>穿透 2000 → 1115 µm，仍不成功</td></tr>
+<tr><td>把 barrier 在 g→0 处正则化（gmin=1e-7/3e-7/1e-6）</td><td>能插到 2.691 / 2.868 / 2.917 mm，但腕仍剧烈振荡、最大穿透 2000 µm</td></tr>
+</table>
+<p><b>结论：修不干净，不是调参能解决的。</b>根因是：显式的、刚硬的 barrier 力 + 很轻的簧载销（承载 0.4 N），量级不匹配。真正的解法是要么把 barrier 写进求解器内部（隐式，像我们给 Newton 做的 d̂ 那样），要么换更硬的腕——但那就不是“顺应”了。所以这条<a href="overall_report.html">写成局限</a>是最诚实的选择。</p>
+</div>
+
+<h2>7. 柔性体：卡扣、密封条（第二类场景）</h2>
+<div class="card">
+<p><b>为什么要看柔性体</b>：真实的装配不只是“铁插铁”，还有橡胶密封条往门框槽里按、卡扣往插座里扣、线束插头往插座里怼。这些东西会大变形（毫米到厘米级），不能用刚体那套。</p>
+<p><b>我们用的材料</b>：MuJoCo 官方的 3D 柔性体模型 <code>model/flex/rj45.xml</code>（网线水晶头卡扣插入，Apache-2.0，DeepMind 提供），和自建的 2D 柔性密封条压入 U 槽（12×4 网格，厚 1 mm，槽宽 10 mm，压头压 20 mm）。</p>
+<p><b>关键开关</b>：MuJoCo 4.1 里一个实验性标志 <code>ipc</code> —— 它用的是 barrier 类的接触（增广拉格朗日 + 连续碰撞检测），文档里明确：<b>只管 dim-2 软体与静态几何</b>（面/球/胶囊/盒/网格），且检测带 3 mm、rest gap 1 mm 是写死的。</p>
+</div>
+
+<h3>⑥ rj45 卡扣插入：默认软 flex 接触 vs IPC</h3>
+<video controls playsinline preload="metadata" poster="videos/posters/rj45_cmp.jpg" src="videos/rj45_default_vs_ipc.mp4"></video>
+<p class="cap">默认：峰值穿透 582 µm，接触力 35.05 N，ncon 76。IPC：穿透 0.0 µm、12 个活跃接触顶点；<code>ncon=0</code> 所以 contact force 读数是 0，改看 <code>flexvert_lambda</code>（峰 5.34）。两者都到位（15.88 / 15.94 mm），每步耗时几乎一样（0.52 ms）。</p>
+
+<h3>⑦ 自建密封条压入 U 槽：把穿透按“对谁”拆开</h3>
+<video controls playsinline preload="metadata" poster="videos/posters/seal_cmp.jpg" src="videos/seal_default_vs_ipc.mp4"></video>
+<p class="cap">上次报「737 → 496 µm，只降 33%」是量错了对象。拆开：静态墙/地板 <b>737 → 0 µm</b>（IPC 消掉）；<b>压头 498 → 496 µm</b> —— 压头是运动刚体，MuJoCo 文档写明 IPC 不管它，仍走普通约束行。</p>
+
+<div class="card">
+<b>柔性体上的小结论</b>：
+<ul>
+<li>同一个故事成立：<b>barrier 类接触（IPC）能把「软体 vs 静止几何」的穿透做到 0</b>（rj45 582→0，密封条静态面 737→0）。</li>
+<li>它的边界写在文档里：运动刚体、球/胶囊以外的几何不归它；检测带/rest gap 是写死的 3 mm / 1 mm（米制、毫米厚软体的假设）。</li>
+<li>IPC 模式下 MuJoCo 停用 constraint rows → 没有 contact force 读数，只能拿 <code>flexvert_lambda</code>（顶点法向载荷，头文件说 weighted sum of flex contact multipliers）；实测它的总和峰值 34.98 N 与默认模式单个接触峰值 35.05 N 同量级，但保持段和作动器力差 2 倍 → <b>当“力代理量”，不当精确合力</b>。</li>
+</ul>
+</div>
+
+<h2>8. 我们还给 Newton 改了内核：d̂ barrier</h2>
+<div class="card">
+<p><b>为什么</b>：Newton（NVIDIA 的物理引擎）的 VBD 求解器里已经有一个「刚–柔 log barrier」，但它有个隐藏前提：<b>barrier 的起点是粒子半径的一半</b>（r=3 mm 时，要穿 1.5 mm 才起作用）——在微米级的紧配合里等于没有。所以我们加了一个参数 <code>rigid_soft_contact_barrier_dhat</code>：d̂ 由人设，不跟粒子半径挂钩。</p>
+<p><b>改了啥</b>：本地 Newton 分支 <code>dhat-barrier</code>（提交 07c5970），3 个文件共 +42/−1 行；默认 0.0 时完全走旧逻辑。势能写成穿透空间的对数 barrier：E(pen) = −κ·pen²·ln(1−pen/d̂)，κ 取到 pen=d̂/2 处与二次罚等力。</p>
+<p><b>数值验证</b>（用 Newton 自己的函数，k=1e5、d̂=0.1 mm）：穿透 1 / 10 / 50 / 90 / 99 µm → 力 0.0013 / 0.135 / 5.0 / 51.3 / 448.9 N（二次罚是 0.1 / 1 / 5 / 9 / 9.9 N）。</p>
+<p><b>场景验证</b>（照 <code>test_solver_vbd.py</code> 的官方「布接重球」场景：16×16 钉边布，20 kg 球 8 m/s，dt 1 ms，ke=1e3）：</p>
+<table>
+<tr><th>d̂ (mm)</th><th>0（二次罚）</th><th>20</th><th>15</th><th>12</th><th>10</th><th>9</th><th>8</th><th>7</th><th>6</th></tr>
+<tr><th>最大穿透 µm</th><td class="bad">7926</td><td>6969</td><td>4820</td><td>3392</td><td class="ok">2347</td><td>1813</td><td class="ok">1263</td><td class="bad">NaN</td><td class="bad">NaN</td></tr>
+</table>
+<p>球都被接住、帧耗时不变（~11 ms）；d̂ ≤ 7 mm 时每步位移就有 8 mm，直接跨过上限 → NaN。<b>稳定门槛 = d̂ 必须大于每步位移</b>。</p>
+</div>
+
+<h2>9. 一张总表：到目前为止所有场景的结果</h2>
+<table>
+<tr><th>场景</th><th>软接触</th><th>barrier 类</th><th>结论</th></tr>
+<tr><td>刚性 0.10 mm 偏移（三求解器）</td><td>深度 2.17 mm，穿透 31.7 µm，17.7 N</td><td>2.95 mm，0 µm，3.16 N</td><td class="ok">barrier 赢；换 solver 无用</td></tr>
+<tr><td>刚性 1° 倾斜（0–0.10 mm）</td><td>从 0.05 mm 起失败</td><td>四档全通 2.94–2.95 mm</td><td class="ok">barrier 赢</td></tr>
+<tr><td>顺应夹持（0–0.10 mm）</td><td>四档全通 2.93–2.94 mm</td><td class="bad">爆炸（pen ~2 mm，1.5–2.9 kN）</td><td class="bad">软接触赢；barrier 局限</td></tr>
+<tr><td>L2 自由抓取 0.10 mm</td><td class="bad">0.007 mm 失败</td><td class="ok">4.577 mm 成功</td><td class="ok">barrier 赢</td></tr>
+<tr><td>rj45 柔性卡扣</td><td>穿透 582 µm，35.05 N</td><td>IPC：0 µm（λ 峰 5.34）</td><td class="ok">IPC 赢</td></tr>
+<tr><td>自建密封条（静态槽壁）</td><td>737 µm</td><td>IPC：0 µm</td><td class="ok">IPC 赢</td></tr>
+<tr><td>自建密封条（运动压头）</td><td>498 µm</td><td>496 µm</td><td class="mute">IPC 不管（设计边界）</td></tr>
+<tr><td>Newton VBD 布接球（d̂ 0.2 mm→…）</td><td>7926 µm（二次罚）</td><td>d̂=8 mm → 1263 µm；≤7 mm NaN</td><td class="ok">d̂ 有效；门槛=每步位移</td></tr>
+</table>
+
+<h2>10. 现在能下的结论 + 还没做的</h2>
+<div class="two">
+<div class="card">
+<b>能下的结论</b>
+<ol>
+<li><b>接触模型是瓶颈</b>，不是求解器（三路求解器软接触结果一致失败）。</li>
+<li><b>barrier 类接触在刚性紧配合上全面胜出</b>（0 穿透、插到底、力小）。</li>
+<li><b>但它怕柔顺</b>：显式 barrier + 轻量顺应夹持 → 量级不匹配（0.4 N 承载 vs 3 N 需求），显式积分不稳定；6 种修法未果。</li>
+<li><b>柔性体上同一故事成立，边界也清楚</b>：MuJoCo IPC 对软体 vs 静止几何 0 穿透；运动刚体不归它；IPC 下没有 contact force 读数（用 λ 当力代理）。</li>
+<li><b>Newton 原厂 barrier 在微米级等于没有</b>；我们加的 d̂ barrier 有效（穿透 −84%），门槛是 d̂ > 每步位移。</li>
+</ol>
+</div>
+<div class="card">
+<b>还没做 / 下一步</b>
+<ol>
+<li><b>柔性体评测集</b>：全球范围内「车门密封条 / 密封圈装配」的开源评测集我们目前看到的是 <b>0 个</b>；正在做一轮系统调研（单独的调研笔记，出结果后补链接）。目前只能用 MuJoCo 官方 flex 模型 + 自建密封条代理场景。</li>
+<li><b>真值锚点</b>：没有真机或 FEM 的力-位移曲线；现在所有结论都是「相对比较」（barrier vs 软），不能说「哪个更接近真实」。</li>
+<li><b>真实 NIST CAD</b>：主表用的 72 边形代理孔，不是 NIST 原始 CAD；换真 CAD 要重跑主表。</li>
+<li><b>英文论文稿</b>：中文材料已齐，英文对外稿还没成文。</li>
+<li><b>d̂ 截断的平滑化</b>（把 NaN 去掉）：3 行代码的活，还没做。</li>
+</ol>
+</div>
+</div>
+
+<h2>11. 术语小抄（给没做过仿真的读者）</h2>
+<table>
+<tr><th>词</th><th>白话解释</th></tr>
+<tr><td>接触模型</td><td>两个物体碰到一起时，怎么算它们互相推的力。</td></tr>
+<tr><td>求解器</td><td>把“这一瞬间怎么动”的方程组解出来的算法：PGS / CG / Newton。</td></tr>
+<tr><td>穿透（penetration）</td><td>两个物体在几何上互相穿进去多少，单位微米。仿真里允许的“作弊量”。</td></tr>
+<tr><td>间隙（clearance）</td><td>销和孔之间留的空，本例单边 52 µm。</td></tr>
+<tr><td>软接触（penalty）</td><td>允许穿透的弹簧式接触：穿多少、顶多少。</td></tr>
+<tr><td>barrier</td><td>一种“靠近就顶、绝不让你穿”的接触模型；数学上靠近界线时力趋于无穷。</td></tr>
+<tr><td>d̂</td><td>barrier 的“警戒距离/上限”：到这条线力就炸。我们让它由人设，不绑粒子半径。</td></tr>
+<tr><td>顺应夹持（compliant）</td><td>手爪后面装弹簧，让销子能歪一点、自己对准孔（RCC）。</td></tr>
+<tr><td>IPC</td><td>Incremental Potential Contact，一种 barrier 类接触算法；MuJoCo 4.1 里以实验性开关形式出现。</td></tr>
+<tr><td>VBD</td><td>Vertex Block Descent，Newton 里针对软体/接触的一种求解器。</td></tr>
+<tr><td>flexvert_lambda</td><td>MuJoCo IPC 模式下每个软体顶点的“法向载荷”（单位量级像牛顿），用来代替接触力读数。</td></tr>
+</table>
+
+<div class="sub" style="margin-top:28px">相关页面：<a href="results_videos.html">结果对比（视频）＋ 三个决策</a> · <a href="overall_report.html">整体汇报</a> · <a href="ab_results_report.html">A+B 落地（d̂ 扫表、λ、密封条）</a> · <a href="flex_step3_report.html">W6：Newton d̂ 进内核</a> · <a href="flexible_body_report.html">柔性体综述</a> · <a href="paper_rigid_report.html">刚性主报告</a> · <a href="newton_solvers_explained.html">求解器原理（旧文）</a></div>
+</div></body></html>
