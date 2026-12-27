@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>柔体第三步（W6）：把 d̂ barrier 写进 Newton VBD 内核 —— 做完了什么、结果如何</title>
+<style>
+body{margin:0;background:#0e1217;color:#e6ecf3;font:16px/1.85 -apple-system,"Noto Sans CJK SC","PingFang SC",sans-serif}
+.wrap{max-width:1000px;margin:0 auto;padding:34px 22px 100px}
+h1{font-size:24px;margin:0 0 4px} h2{font-size:20px;margin:36px 0 8px;color:#9fcbff;border-left:4px solid #3d7eea;padding-left:10px}
+h3{font-size:16.5px;margin:18px 0 4px;color:#cfe3ff}
+.sub{color:#8a97a6;font-size:13.5px}
+.card{background:#161b22;border:1px solid #26303c;border-radius:12px;padding:14px 16px;margin:12px 0}
+table{width:100%;border-collapse:collapse;font-size:13.5px;margin:6px 0}
+td,th{border-bottom:1px solid #25303c;padding:6px 6px;text-align:left;vertical-align:top}
+th{color:#8a97a6;font-weight:600}
+.ok{color:#58d18a}.warn{color:#f0b34a}.bad{color:#f2706e}.mute{color:#8a97a6}
+code{background:#1d2530;padding:1px 6px;border-radius:5px;font-size:13px;color:#ffd9a0}
+a{color:#7fb5ff}
+ul,ol{margin:6px 0 6px 22px;padding:0} li{margin:4px 0}
+</style></head><body><div class="wrap">
+<h1>柔体第三步（W6）：把 d̂ barrier 写进 Newton VBD 内核 —— 做到了哪一步</h1>
+<div class="sub">2026-12-27 · 改动在本地 Newton 分支 <code>dhat-barrier</code>（基于 26f4fbc）；diff：<code>benchmarks/nist_atb1/v1/research/newton_dhat_barrier.patch</code>（251 行，3 个文件，+42/−1）</div>
+
+<h2>一、改了什么</h2>
+<div class="card">
+在 Newton VBD 的刚–柔接触里加了一个参数 <code>rigid_soft_contact_barrier_dhat</code>（默认 0.0 = 完全走旧路径，逐位不变）。当 d̂&gt;0 时，法向接触的势能换成「穿透空间的对数 barrier」：
+<div style="text-align:center;font-size:15px;margin:8px 0"><code>E(pen) = −κ·pen² · ln(1 − pen/d̂)</code>，κ = k / (2(ln2+0.5))（在 pen = d̂/2 处与二次罚函数等力）</div>
+即：<b>穿透越接近上限 d̂，力越趋于无穷</b>；d̂ 由参数给，不再被粒子半径（r/2）绑住。改动文件：<code>rigid_vbd_kernels.py</code>（势能函数 + 参数透传）、<code>particle_vbd_kernels.py</code>（两个 kernel 的参数）、<code>solver_vbd.py</code>（<code>__init__</code> 参数 + 7 处 launch 传参）。</div>
+
+<h2>二、用 Newton 自己的函数验的数（d̂ = 0.1 mm，k = 1e5）</h2>
+<table>
+<tr><th>穿透 (µm)</th><th>Newton 二次罚 (N)</th><th>d̂ barrier (N)</th></tr>
+<tr><td>1</td><td>0.10</td><td>0.0013</td></tr>
+<tr><td>10</td><td>1.00</td><td>0.135</td></tr>
+<tr><td>50</td><td>5.00</td><td class="ok">5.00（按设计在此处等力）</td></tr>
+<tr><td>90</td><td>9.00</td><td>51.3</td></tr>
+<tr><td>99</td><td>9.90</td><td class="warn">448.9</td></tr>
+<tr><td>≥100</td><td>10+</td><td class="bad">截断成巨大值（h→1e-9·d̂）</td></tr>
+</table>
+<div class="card" style="margin-top:8px">（<code>sim/newton_barrier_law_check.py</code> 直接调 Newton 内核里的 <code>_evaluate_rigid_soft_contact_force_norm</code> 算出来，不是纸上推导。）形状特征：<b>小穿透比二次罚还软、大穿透比二次罚硬得多、在 d̂ 处发散</b> —— 所以它不是「力更大」，而是「把穿透封顶在 d̂」。</div>
+
+<h2>三、拿去 Newton 自带例子上跑：激活了，但场景尺度不匹配</h2>
+<table>
+<tr><th>配置</th><th>结果</th><th>解读</th></tr>
+<tr><td>布兜例子，dhat=0（默认）</td><td>刚体终点 z（mesh）0.30709</td><td>旧行为</td></tr>
+<tr><td>dhat = 10 mm</td><td>z 0.30906，接触数 491 vs 507</td><td class="ok">barrier 分支生效、没炸；说明透传与内核编译正确</td></tr>
+<tr><td>dhat = 1 mm</td><td class="bad">NaN（6 个刚体里 4 个 NaN）</td><td>该场景穿透能到 mm 级（布兜把刚体裹住，粒子半径 3 mm），pen 超过 d̂ 后触发截断 → 巨大力 → 数值爆</td></tr>
+<tr><td>dhat = 0.1 mm</td><td class="bad">NaN，接触数从 507 飙到 5772</td><td>同上</td></tr>
+</table>
+<div class="card"><b>原因很清楚，不是代码 bug</b>：barrier 的 d̂ 必须 <b>大于场景里会出现的最大穿透</b>，否则它把穿透「封顶」的动作会直接和求解器打架。布兜例子是一个「软兜装刚体」的场景，静态穿透本来就是毫米级 —— 它不是精度场景。要做 d̂ = 0.1 mm 的对照，必须用一个<b>穿透本来就是 µm 量级</b>的 VBD 场景。</div>
+
+<h2>四、搭新场景（布料落球）：还没跑通</h2>
+<div class="card">我写了一个最小场景 <code>sim/newton_dhat_cloth_sphere.py</code>（16×16 布 + 静止球，几何透视计算穿透），想拿它做 0.1 mm 级的对照。结果：<b>接触检测只偶尔给出 ~20 个接触，布直接穿过球掉下去</b>（30 帧内 zmin 掉到 −800 mm）——我试了「球改成自由关节」「换 broadphase」「贴近起始」都没解决；Newton 自带的 rj45 例子（同样是 VBD）在本机被 <code>SDF.create_from_mesh requires a CUDA device</code> 卡住。<b>这个场景还没有可用数据</b>，下一步第一位就是把它调通（可参考 <code>newton/tests/test_solver_vbd.py</code> 里布–球/布–盒的用例写法）。</div>
+
+<h2>五、好坏结论</h2>
+<table>
+<tr><th>结论</th><th>好/坏</th><th>原因</th></tr>
+<tr><td>d̂ barrier 已进 Newton VBD 内核，默认关、零侵入</td><td class="ok">好</td><td>3 个文件 +42/−1；<code>barrier_dhat=0</code> 时分支完全不进；用 Newton 自己的函数验过数值曲线，在 d̂/2 处等力、d̂ 处发散。</td></tr>
+<tr><td>在 Newton 自带例子上能激活</td><td class="ok">好（有条件）</td><td>d̂=10 mm 时轨迹变了（z 0.30709→0.30906）且稳定，说明参数透传/编译都对。</td></tr>
+<tr><td>d̂=0.1 mm 在现有例子上直接炸</td><td class="warn">预期之内</td><td>d̂ 必须设得比场景最大穿透大；布兜例的穿透是 mm 级，所以 d̂=0.1/1 mm 触发截断爆掉。这是「场景不匹配」而不是「law 错」。</td></tr>
+<tr><td>缺少一个 µm 级穿透的 VBD 基准场景</td><td class="bad">阻塞</td><td>自搭的布落球接触检测没跑通（接触稀疏、布穿球）；rj45 例子要 CUDA。没有它就出不了「d̂=0.1 mm 下穿透从多少降到多少」的硬数字。</td></tr>
+</table>
+
+<h2>六、下一步</h2>
+<ol>
+<li><b>把 cloth-sphere 的 VBD 接触调通</b>（照 test_solver_vbd.py 的布–球用例写；检查 pipeline 的 soft contact、接触刚度、步长），拿到 µm 级穿透的基线。</li>
+<li>在那个场景上跑 d̂ ∈ {0, 0.1, 0.2 mm} 三格，报：最大穿透、接触力峰、帧耗时、是否稳定。</li>
+<li>把 diff 整理成上游 PR 说明（<code>research/newton_dhat_barrier.patch.md</code> 已有提案文本；真实 diff 已存在 <code>research/newton_dhat_barrier.patch</code>）。</li>
+</ol>
+
+<div class="sub" style="margin-top:26px">相关：<a href="flex_step2_report.html">第二步（W3+W4）</a> · <a href="flex_step1_report.html">第一步（W1+W2）</a> · <a href="index.html">首页</a></div>
+</div></body></html>

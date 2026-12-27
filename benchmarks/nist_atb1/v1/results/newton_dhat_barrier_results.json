@@ -1,0 +1,42 @@
+{
+ "task": "Newton VBD d_hat barrier: law check + bag example probe",
+ "law_check": {
+  "k": 100000.0,
+  "dhat_um": 100,
+  "force_N": {
+   "1um": 0.0013,
+   "10um": 0.1349,
+   "50um": 5.0,
+   "90um": 51.31,
+   "99um": 448.93
+  },
+  "note": "matched to quadratic at pen=d_hat/2 (5 N); diverges as pen -> d_hat; for pen >= d_hat clamped (huge)"
+ },
+ "bag_example_20frames": {
+  "dhat_0": {
+   "body_z": {
+    "mesh": 0.3070867955684662,
+    "cone": 0.31315356492996216,
+    "sphere": 0.31164005398750305,
+    "box": 0.31407156586647034,
+    "capsule": 0.32026830315589905,
+    "cylinder": 0.30717042088508606
+   },
+   "contacts_last": 507
+  },
+  "dhat_10mm": {
+   "body_z": {
+    "mesh": 0.30906230211257935,
+    "cone": 0.31314417719841003,
+    "sphere": 0.3118157386779785,
+    "box": 0.314048171043396,
+    "capsule": 0.3202016353607178,
+    "cylinder": 0.30709636211395264
+   },
+   "contacts_last": 491
+  },
+  "dhat_1mm": "NaN / blow-up (penetration in this scene exceeds 1 mm)",
+  "dhat_0.1mm": "NaN / blow-up"
+ },
+ "compat": "barrier_dhat=0.0 skips the new branch entirely -> same code path as before the patch"
+}

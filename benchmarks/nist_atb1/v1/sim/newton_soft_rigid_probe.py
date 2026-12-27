@@ -42,16 +42,21 @@ def main():
     ap.add_argument("--out", default="")
     ap.add_argument("--device", default="cpu")
     ap.add_argument("--radius", type=float, default=None, help="override particle_radius (m)")
+    ap.add_argument("--dhat", type=float, default=0.0, help="IPC-style rigid_soft_contact_barrier_dhat (m)")
+    ap.add_argument("--ke", type=float, default=None, help="override soft_contact_ke (contact stiffness)")
     args = ap.parse_args()
 
     ex = load_example()
     if args.radius is not None:
         ex.PARAMS["particle_radius"] = float(args.radius)
+    if args.ke is not None:
+        ex.PARAMS["soft_contact_ke"] = float(args.ke)
     # inject the barrier flag into every SolverVBD constructed by the example
     orig = newton.solvers.SolverVBD
 
     def patched(*a, **k):
         k.setdefault("rigid_soft_contact_use_log_barrier", bool(args.log_barrier))
+        k.setdefault("rigid_soft_contact_barrier_dhat", float(args.dhat))
         return orig(*a, **k)
 
     newton.solvers.SolverVBD = patched
