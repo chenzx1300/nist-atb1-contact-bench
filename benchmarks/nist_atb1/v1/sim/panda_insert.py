@@ -226,11 +226,14 @@ def run(solver="pgs", offset_mm=0.10, speed_mm_s=5.0, depth_mm=13.0, dt=0.0005, 
     if render:
         from PIL import Image, ImageDraw, ImageFont
         import mujoco as mj
-        label = "V3  barrier (rigid grasp)" if contact == "barrier" else {"pgs": "V0  PGS  soft (rigid grasp)", "cg": "V1  CG  soft (rigid grasp)", "newton": "V2  Newton  soft (rigid grasp)"}[solver]
+        _base = "V3 barrier" if contact == "barrier" else {"pgs": "V0 PGS soft", "cg": "V1 CG soft", "newton": "V2 Newton soft"}[solver]
+        label = f"{_base} · {'compliant' if compliant else 'rigid'} grip"
+        if tilt_deg:
+            label += f" · tilt {tilt_deg:g}deg"
         font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 14)
         font_s = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 11)
         if video_out:
-            frame_dir = os.path.join(os.path.dirname(video_out), "_frames_" + solver + "_" + str(offset_mm))
+            frame_dir = os.path.join(os.path.dirname(video_out), "_frames_" + os.path.splitext(os.path.basename(video_out))[0])
             os.makedirs(frame_dir, exist_ok=True)
             for f in os.listdir(frame_dir):
                 os.remove(os.path.join(frame_dir, f))

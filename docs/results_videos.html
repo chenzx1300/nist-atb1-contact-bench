@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>结果对比（带视频）＋需要你定的 3 件事</title>
+<style>
+body{margin:0;background:#0e1217;color:#e6ecf3;font:16px/1.85 -apple-system,"Noto Sans CJK SC","PingFang SC",sans-serif}
+.wrap{max-width:1080px;margin:0 auto;padding:34px 22px 110px}
+h1{font-size:24px;margin:0 0 4px}
+h2{font-size:20px;margin:40px 0 8px;color:#9fcbff;border-left:4px solid #3d7eea;padding-left:10px}
+h3{font-size:16.5px;margin:22px 0 4px;color:#cfe3ff}
+.sub{color:#8a97a6;font-size:13.5px}
+.card{background:#161b22;border:1px solid #26303c;border-radius:12px;padding:14px 16px;margin:12px 0}
+.big{font-size:18px;font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:13.5px;margin:6px 0}
+td,th{border-bottom:1px solid #25303c;padding:6px 6px;text-align:left;vertical-align:top}
+th{color:#8a97a6;font-weight:600}
+.ok{color:#58d18a}.warn{color:#f0b34a}.bad{color:#f2706e}.mute{color:#8a97a6}
+code{background:#1d2530;padding:1px 6px;border-radius:5px;font-size:13px;color:#ffd9a0}
+a{color:#7fb5ff}
+ul,ol{margin:6px 0 6px 22px;padding:0} li{margin:5px 0}
+video{width:100%;border-radius:8px;background:#000;display:block;margin:8px 0 2px}
+.cap{font-size:13px;color:#8a97a6;margin:0 0 12px}
+.pill{display:inline-block;font-size:12px;padding:1px 9px;border-radius:20px;border:1px solid #34404d;margin-right:6px}
+.p-rec{color:#58d18a;border-color:#2b6a48}
+.p-alt{color:#f0b34a;border-color:#6b5527}
+.dec{background:#141c26;border:1px solid #2c3a4a;border-radius:12px;padding:14px 16px;margin:14px 0}
+.dec h3{margin-top:0;color:#fff}
+.q{color:#9fcbff;font-weight:600}
+</style></head><body><div class="wrap">
+
+<h1>结果对比（带视频）＋ 需要你定的 3 件事</h1>
+<div class="sub">2026-12-27 · 视频在 <code>docs/videos/</code>，数字全部来自 <code>benchmarks/nist_atb1/v1/results/*.json</code></div>
+
+<h2>先看这里：你现在只需要定 3 件事</h2>
+<div class="card">
+<div class="big">一句话背景</div>
+<p>实验已经把一个结论钉住了：<b>紧配合装配的保真度由“接触模型”决定，不是求解器</b>（软接触三个求解器都穿 32 µm 卡住；barrier 0 穿透插到底）。视频在下面逐条能看。<br>
+现在停在这里是因为<b>再往下做有三条岔路，成本差很多</b>，需要你拍一下方向。每条我都写了：要定什么、为什么、两个选项、我推荐哪个。</p>
+</div>
+
+<div class="dec">
+<h3>决策 1 &nbsp;·&nbsp; Newton d̂ barrier 的“截断爆掉”修不修？</h3>
+<p><span class="q">要定什么：</span>d̂ 太小（≤7 mm）时求解器会 NaN。是花 2–3 小时把截断改成平滑延伸（C¹ 连续，力有界），还是就这样写成“d̂ 必须大于每步位移”。</p>
+<p><span class="q">为什么要定 / 为啥要这么做：</span>这是 Newton 那条线目前<b>唯一的数值不稳点</b>。它直接影响结论的写法：不修，论文里只能说“d̂ 有下限”（听起来像没做完）；修了，可以写“d̂ 在 [步长×速度, 场景穿透] 区间内都能稳定降穿透”。改动很小（<code>rigid_vbd_kernels.py</code> 3 行：把 h 的下限从 1e-9·d̂ 改成 0.01·d̂ 并线性延伸），风险低。</p>
+<p><span class="pill p-rec">推荐：修</span>2–3 小时，改完把同一张表（d̂ = 0, 20…6 mm）重跑一遍就能验证（每次 1 分钟，CPU 就行）。</p>
+<p class="sub">不修的后果：Newton 部分停在这里——“d̂ 穿透封顶”成立，但稳定性区间只能写经验值。</p>
+</div>
+
+<div class="dec">
+<h3>决策 2 &nbsp;·&nbsp; “barrier + 顺应夹持爆炸”怎么处理？</h3>
+<p><span class="q">要定什么：</span>顺应夹持（弹簧夹爪）下，软接触能插进去（2.93 mm，穿透 40 µm），而 barrier 直接数值爆炸（穿透 1925 µm、力 1521 N，视频里销都被弹飞了）。是<b>当成已知局限写进论文</b>，还是<b>花半天到一天去修</b>。</p>
+<p><span class="q">为什么要定 / 为啥要这么做：</span>这条是主结论唯一被扯后腿的地方：如果只报“barrier 好”，审稿人一定会问“加柔顺就不行了吧”。两种写法都能过关，但代价不同：</p>
+<ul>
+<li>写成局限（0 成本、诚实）：“barrier 在高刚度惩罚 + 柔顺夹持组合下会病态，需要自适应刚度/阻尼或两阶段求解；本文未解决。”</li>
+<li>去修（半天–1 天，可能失败）：比如先软接触把误差收敛到小值再开 barrier，或者给 barrier 的 Hessian 加上限（阻尼）；成了就是一个加分点。</li>
+</ul>
+<p><span class="pill p-alt">推荐：先写成局限</span>修可以以后做；现在把时间留给决策 3 更值。</p>
+</div>
+
+<div class="dec">
+<h3>决策 3 &nbsp;·&nbsp; 现在开始写英文主报告 / 论文定稿吗？</h3>
+<p><span class="q">要定什么：</span>A（Newton 出数字）和 B（λ 单位、密封条拆解）都做完了，数字齐了。是现在收口写英文主报告（约 1 天），还是继续做实验（真实 NIST CAD、真机/FEM 力曲线真值锚点）。</p>
+<p><span class="q">为什么要定 / 为啥要这么做：</span>再往下做是无底洞：<b>真值锚点</b>（真机或 FEM 的力曲线）是审稿人会挑的点，但它要外部设备/几周；<b>真实 NIST CAD</b> 要重新建模再跑主表。这两件都不该现在顺手做。反过来，中文材料已经 20+ 页，英文对外稿却还没成形——一稿没写完前，加实验只是让稿子更慢。</p>
+<p><span class="pill p-rec">推荐：现在写</span>先把现结论写成英文主报告（刚性主表 + 倾斜 + 顺应局限 + 柔性 rj45/密封条 + Newton d̂ 表），真 CAD 和真值锚点作为“后续工作”写清楚。</p>
+</div>
+
+<div class="card">
+<div class="big">要我做什么，直接回一句就行</div>
+<p>例如：“<b>1 修、2 先写局限、3 开始写英文稿</b>” —— 或者只回“按推荐来”我就按上面三个推荐执行。</p>
+</div>
+
+<h2>视频对比（逐条看）</h2>
+
+<h3>① 核心对照：0.10 mm 偏移，软接触 vs barrier（刚性夹持，5 mm/s，0° 倾角）</h3>
+<video controls playsinline preload="metadata" poster="videos/posters/v0_vs_v3.jpg" src="videos/panda_soft_vs_barrier_offset010.mp4"></video>
+<p class="cap">左：V0 PGS 软接触 —— 销卡在孔口（depth ≈ 2.17 mm），穿透 31.7 µm，峰值力 17.67 N。右：V3 barrier —— 一路插到底 2.95 mm，穿透 0，峰值力 3.16 N。</p>
+
+<h3>② 换求解器救不了：PGS / CG / Newton 三路软接触（同样是 0.10 mm 偏移）</h3>
+<video controls playsinline preload="metadata" poster="videos/posters/solvers.jpg" src="videos/panda_solvers_offset010.mp4"></video>
+<p class="cap">三路都卡住：穿透 31.7 / 31.8 / 31.7 µm，深度 2.17 / 2.17 / 2.07 mm，峰值力 17.67 / 16.20 / 21.06 N。差异在“都失败”里没有意义 → 瓶颈是接触模型。</p>
+
+<h3>③ 1° 倾斜：软接触连 0.05 mm 偏移都过不去，barrier 四个偏移全通</h3>
+<video controls playsinline preload="metadata" poster="videos/posters/tilt_cmp.jpg" src="videos/panda_tilt_soft_vs_barrier_offset010.mp4"></video>
+<p class="cap">左：软接触 1° + 0.10 mm → 深度 0.00 mm（一开始就卡死，峰值力 13.71 N、穿透 42.6 µm）。右：barrier → 深度 2.95 mm，穿透 0，峰值力 4.23 N。</p>
+
+<h3>④ barrier 的弱点：顺应夹持（弹簧夹爪）下它会爆</h3>
+<video controls playsinline preload="metadata" poster="videos/posters/comp_cmp.jpg" src="videos/panda_compliant_soft_vs_barrier_offset010.mp4"></video>
+<p class="cap">左：软接触 + 顺应 → 深度 2.93 mm，穿透 40.2 µm，力 0.24 N（稳）。右：barrier + 顺应 → 数值爆炸（穿透 1925 µm、峰值力 1521 N），视频里销已经被弹出去。</p>
+
+<h3>⑤ L2 层：自由抓取（10 N 力控夹持 + 摩擦带销）后插入，0.10 mm 偏移</h3>
+<video controls playsinline preload="metadata" poster="videos/posters/l2_cmp.jpg" src="videos/panda_l2_soft_vs_barrier_offset010.mp4"></video>
+<p class="cap">左：软接触 → 只进了 0.007 mm（失败）。右：barrier → 4.577 mm 全插（成功）。0.00–0.08 mm 偏移两边都成功（软 4.58–4.60、barrier 4.577）；只有最难的 0.10 mm 分出胜负。</p>
+
+<h3>⑥ 柔性体：MuJoCo rj45 卡扣插入，默认软 flex 接触 vs IPC 2D barrier</h3>
+<video controls playsinline preload="metadata" poster="videos/posters/rj45_cmp.jpg" src="videos/rj45_default_vs_ipc.mp4"></video>
+<p class="cap">左：默认软 flex 接触 → 峰值穿透 582 µm，接触力 35.05 N。右：IPC → 穿透 0.0 µm，12 个接触顶点（<code>flexvert_lambda</code> 峰 5.34），都到位（15.88 / 15.94 mm）。</p>
+
+<h3>⑦ 自建密封条压入 U 槽：默认 vs IPC（按接触对象拆开看）</h3>
+<video controls playsinline preload="metadata" poster="videos/posters/seal_cmp.jpg" src="videos/seal_default_vs_ipc.mp4"></video>
+<p class="cap">左：默认 → 总穿透 737 µm。右：IPC → 总穿透 495.9 µm，但拆开是：<b>静态墙/地板 737 → 0 µm</b>（IPC 消掉），<b>压头 498 → 496 µm</b>（运动刚体，MuJoCo 文档写明 IPC 不管，仍走普通约束行）。</p>
+
+<h3>⑧ Newton d̂ barrier 扫描（没有视频：VBD 场景在 CPU 上没法渲染，只有数字）</h3>
+<table>
+<tr><th>d̂ (mm)</th><th>0（二次罚）</th><th>20</th><th>15</th><th>12</th><th>10</th><th>9</th><th>8</th><th>7</th><th>6</th></tr>
+<tr><th>最大穿透 (µm)</th><td class="bad">7926</td><td>6969</td><td>4820</td><td>3392</td><td class="ok">2347</td><td>1813</td><td class="ok">1263</td><td class="bad">NaN</td><td class="bad">NaN</td></tr>
+</table>
+<p class="cap">场景：20 kg 球 8 m/s 砸四边钉住的 16×16 布（<code>test_solver_vbd.py</code> 里的官方测试场景），dt=1 ms、80 帧、ke=1e3。球都被接住，帧耗时不变（~11 ms）；d̂ ≤ 7 mm 时每步位移 8 mm 直接跨过上限 → 触发截断力 → NaN。</p>
+
+<h2>把视频和数字合起来：三句话结论</h2>
+<div class="card">
+<ol>
+<li><b>换 solver 没用，换接触模型才有用</b>（② vs ①）。这个是主贡献，证据是：三个求解器在软接触下几乎一模一样地失败；换成 barrier，同样的场景穿透 0、全插、力还更小。</li>
+<li><b>barrier 的优势随难度拉大</b>（③④⑤）：倾 1° 时软接触从 0.05 mm 就失败、barrier 全通；自由抓取 0.10 mm 时软接触只进 0.007 mm、barrier 4.577 mm。但<b>一旦加柔顺夹持，barrier 会数值爆炸</b>（④）——目前只能写成局限。</li>
+<li><b>柔性体上同一套叙事成立，但要量对东西</b>（⑥⑦）：MuJoCo IPC 对“软体 vs 静态几何”是 0 穿透（rj45 582→0，密封条静态面 737→0）；运动刚体（压头）它本来就不管，那 496 µm 不是“调不好”而是设计边界。IPC 模式下没有 contact force 读数，用 <code>flexvert_lambda</code> 当力代理量（峰 35 N 量级）。</li>
+</ol>
+</div>
+
+<div class="sub" style="margin-top:26px">详细页：<a href="overall_report.html">整体汇报</a> · <a href="ab_results_report.html">A+B 落地结果</a> · <a href="paper_rigid_report.html">刚性主报告</a> · <a href="flexible_body_report.html">柔性体综述</a> · <a href="flex_step3_report.html">W6 Newton d̂</a> · <a href="index.html">首页</a></div>
+</div></body></html>
