@@ -1,0 +1,61 @@
+{
+ "law": "b(d) = -kappa (d_hat - d)^2 ln(d/d_hat), d < d_hat (IPC-style, d_hat independent of radius)",
+ "note": "kappa=1e6 chosen so F(50 um) ~ Newton quadratic at k=1e5; Newton's log tail starts at r/2 = 1.5 mm for r=3 mm",
+ "rows": [
+  {
+   "penetration_um": 1,
+   "newton_quadratic_k1e5_N": 0.1,
+   "dhat_barrier_d100um_k1e6_N": 0.0302
+  },
+  {
+   "penetration_um": 5,
+   "newton_quadratic_k1e5_N": 0.5,
+   "dhat_barrier_d100um_k1e6_N": 0.7761
+  },
+  {
+   "penetration_um": 10,
+   "newton_quadratic_k1e5_N": 1.0,
+   "dhat_barrier_d100um_k1e6_N": 3.2183
+  },
+  {
+   "penetration_um": 20,
+   "newton_quadratic_k1e5_N": 2.0,
+   "dhat_barrier_d100um_k1e6_N": 13.9257
+  },
+  {
+   "penetration_um": 50,
+   "newton_quadratic_k1e5_N": 5.0,
+   "dhat_barrier_d100um_k1e6_N": 119.3147
+  },
+  {
+   "penetration_um": 80,
+   "newton_quadratic_k1e5_N": 8.0,
+   "dhat_barrier_d100um_k1e6_N": 577.5101
+  },
+  {
+   "penetration_um": 90,
+   "newton_quadratic_k1e5_N": 9.0,
+   "dhat_barrier_d100um_k1e6_N": 1224.4653
+  },
+  {
+   "penetration_um": 95,
+   "newton_quadratic_k1e5_N": 9.5,
+   "dhat_barrier_d100um_k1e6_N": 2374.1891
+  },
+  {
+   "penetration_um": 100,
+   "newton_quadratic_k1e5_N": 10.0,
+   "dhat_barrier_d100um_k1e6_N": null
+  },
+  {
+   "penetration_um": 150,
+   "newton_quadratic_k1e5_N": 15.0,
+   "dhat_barrier_d100um_k1e6_N": null
+  },
+  {
+   "penetration_um": 200,
+   "newton_quadratic_k1e5_N": 20.0,
+   "dhat_barrier_d100um_k1e6_N": null
+  }
+ ]
+}

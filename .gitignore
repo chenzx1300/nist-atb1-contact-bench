@@ -21,3 +21,5 @@ MUJOCO_LOG.TXT
 # rendered intermediates
 benchmarks/nist_atb1/v1/videos/_frames_*/
 benchmarks/nist_atb1/v1/sim/_scene_peg_compliant.xml
+
+docs/videos/_frames_*/

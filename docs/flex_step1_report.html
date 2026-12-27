@@ -54,6 +54,12 @@ ul,ol{margin:6px 0 6px 22px;padding:0} li{margin:4px 0}
 <li><b>别把它叫「barrier」</b>：4.1 的文档写得很清楚，这个模式是「barrier-free augmented-Lagrangian outer loop + 连续碰撞检测（CCD）保证每一步无穿透」，不是 IPC 论文里的 barrier 势。所以引用时要说「MuJoCo 4.1 的实验性 AL+CCD 接触模式」。这一点和我们「barrier 硬接触」的主线是两回事，必须区分。</li>
 </ul></div>
 
+<div class="figure">
+<b>对比视频：左 = 默认 flex 接触，右 = MuJoCo 4.1 IPC 模式（AL+CCD）</b>
+<video controls playsinline preload="metadata" poster="videos/posters/rj45_cmp.jpg" src="videos/rj45_default_vs_ipc.mp4" style="width:100%;border-radius:8px;background:#000"></video>
+<div class="figcap">45 帧 / 1.5 s，640×360 双拼。左边叠加穿透/接触力，右边叠加 flex 接触乘子 λ。同一条插入轨迹（0→16.2 mm，0.3 s 斜坡）。</div>
+</div>
+
 <h2>三、W2：Newton VBD，把粒子半径压小之后 log barrier 才真的生效</h2>
 <div class="card">上一轮我们发现 Newton 的刚–柔 log barrier 只在穿透 &gt; r/2 时才和二次罚分叉（r=3 mm 时到 1.5 mm 才分叉）。这一轮把布兜例子里的粒子半径改成 <b>0.2 mm</b>（那么 τ = 0.1 mm，正好对应 0.1 mm 间隙）跑 30 帧，开/关 <code>rigid_soft_contact_use_log_barrier</code> 对比：
 <table>

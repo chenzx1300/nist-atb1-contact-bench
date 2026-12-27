@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>柔性体第二步（W3+W4）：soft_seal_insert v0 + Newton d̂ barrier 提案 + 对比视频与好坏结论</title>
+<style>
+body{margin:0;background:#0e1217;color:#e6ecf3;font:16px/1.85 -apple-system,"Noto Sans CJK SC","PingFang SC",sans-serif}
+.wrap{max-width:1000px;margin:0 auto;padding:34px 22px 100px}
+h1{font-size:24px;margin:0 0 4px} h2{font-size:20px;margin:36px 0 8px;color:#9fcbff;border-left:4px solid #3d7eea;padding-left:10px}
+h3{font-size:16.5px;margin:18px 0 4px;color:#cfe3ff}
+.sub{color:#8a97a6;font-size:13.5px}
+.card{background:#161b22;border:1px solid #26303c;border-radius:12px;padding:14px 16px;margin:12px 0}
+table{width:100%;border-collapse:collapse;font-size:13.5px;margin:6px 0}
+td,th{border-bottom:1px solid #25303c;padding:6px 6px;text-align:left;vertical-align:top}
+th{color:#8a97a6;font-weight:600}
+.ok{color:#58d18a}.warn{color:#f0b34a}.bad{color:#f2706e}.mute{color:#8a97a6}
+code{background:#1d2530;padding:1px 6px;border-radius:5px;font-size:13px;color:#ffd9a0}
+.figure{background:#12171d;border:1px solid #222c37;border-radius:10px;padding:10px;margin:10px 0}
+.figcap{color:#8a97a6;font-size:12.5px;padding-top:4px}
+a{color:#7fb5ff}
+ul,ol{margin:6px 0 6px 22px;padding:0} li{margin:4px 0}
+video{width:100%;border-radius:8px;background:#000}
+</style></head><body><div class="wrap">
+<h1>柔性体第二步（W3 + W4）：soft_seal_insert v0、Newton d̂ barrier 提案、视频对比与好坏结论</h1>
+<div class="sub">2026-12-27 · 代码 <code>sim/mj_flex/seal_bench.py</code>、<code>sim/mj_flex/seal_video.py</code>、<code>sim/newton_barrier_dhat_demo.py</code> · 结果 <code>results/soft_seal_insert_v0.json</code>、<code>results/newton_dhat_barrier_demo.json</code></div>
+
+<h2>一、对比视频（先看这个）</h2>
+<div class="figure">
+<b>① RJ45 柔性卡扣插入（官方 1:1 模型）：左 = 默认 flex 接触，右 = MuJoCo 4.1 实验性 IPC 模式（AL+CCD）</b>
+<video controls playsinline preload="metadata" poster="videos/posters/rj45_cmp.jpg" src="videos/rj45_default_vs_ipc.mp4"></video>
+<div class="figcap">45 帧 / 1.5 s，640×360 双拼，模型自带 front 相机。叠加：左 = 插入深度 / 穿透 / 接触力；右 = 插入深度 / flex 接触乘子 λ。能看到左边卡扣被压进插座时穿透读数在涨（峰值 582 µm、接触力 35 N），右边 λ 才 0.3–5，没有常规接触行。</div>
+</div>
+
+<div class="figure">
+<b>② soft_seal_insert v0（自建最小任务包）：左 = 默认 flex 接触，右 = ipc 开</b>
+<video controls playsinline preload="metadata" poster="videos/posters/seal_cmp.jpg" src="videos/seal_default_vs_ipc.mp4"></video>
+<div class="figcap">2D flex 密封条（12×4 网格，49.5×13.5 mm，厚 1 mm，EPDM 量级 E=2 MPa）压在 10 mm 宽 U 形槽上，刀形压头下压 20 mm（0.5 s + 0.3 s 保持），dt 2 ms。左边 zmin 5.05 mm / 穿透 737 µm；右边 zmin 7.15 mm / 接触穿透 496 µm（但见下：这 496 µm 全来自压头–密封条的软接触）。</div>
+</div>
+
+<h2>二、W3：soft_seal_insert v0 的结果与诊断</h2>
+<table>
+<tr><th>指标</th><th>默认 flex 接触</th><th>ipc 模式</th></tr>
+<tr><td>密封条最低点（从 12.6 mm 出发）</td><td>5.05 mm</td><td>7.15 mm</td></tr>
+<tr><td>密封条最大半宽</td><td>4.57 mm</td><td>4.59 mm</td></tr>
+<tr><td>最大穿透（<code>contact.dist</code>）</td><td class="bad">737 µm</td><td class="warn">496 µm（来自压头那一对）</td></tr>
+<tr><td>峰值接触法向力</td><td>0.2 N</td><td>0.2 N</td></tr>
+<tr><td>峰值执行器力</td><td>9.7 N</td><td>11.6 N</td></tr>
+<tr><td>flex 接触乘子 λ / 活跃顶点</td><td class="mute">—</td><td>0.373 / 48 个</td></tr>
+<tr><td>CPU 步时</td><td>2.03 ms/步</td><td>1.61 ms/步</td></tr>
+</table>
+
+<div class="card"><b>做 v0 过程中撞到的三件事（这些就是「为什么」）</b>
+<ol>
+<li><b>flex 接触默认 margin=0 → 只在已经穿透之后才生接触，快速下落会直接穿</b>：第一版里密封条以自由落体穿过了 1 mm 厚的槽底（第一次跑 zmin = -2972 mm）。给 flex 和槽都加 <code>margin="0.001"</code> 才把接触抓住。这条对所有 flex 接触场景都成立。</li>
+<li><b>这个 <code>ipc</code> flag 只接管「柔性体 ↔ 柔性体」和「柔性体 ↔ 静止几何（plane/sphere/capsule/box/mesh）」</b>——文档原文如此。我们的压头是带滑动的刚体，属「moving body」，<b>它和密封条的接触仍然走普通软接触</b>。所以表里 ipc 列的 496 µm 穿透不是槽造成的，是压头压进密封条造成的；这不是 bug，是模式边界。</li>
+<li><b>v0 的行为差异很大（zmin 5.05 vs 7.15 mm）而且还没有标定到「真实压装」</b>：没有基准力曲线、槽形还很玩具（直槽，不是密封条常见的 U/Ω 唇口）。所以 v0 只能算「骨架能跑 + 指标能读」，<b>不能拿它讲好坏</b>。它能造数字不等于这些数字是对的。</li>
+</ol></div>
+
+<h2>三、W4：Newton 的 d̂ barrier 提案（把激活距离与粒子半径解耦）</h2>
+<div class="card">
+上一轮查出 Newton 的刚–柔 log barrier 只在穿透 &gt; r/2 时才分叉（r=3 mm → 1.5 mm 才生效，0.1 mm 间隙下就是纯罚函数）。这一轮给出改法：IPC 形式 <code>b(d) = −κ (d̂−d)² ln(d/d̂)</code>，<b>d̂ 是独立参数</b>（d̂=0 时退回现状，bit-for-bit 兼容）；提案写在 <code>research/newton_dhat_barrier.patch.md</code>（含 diff、传参路径、κ 与二次刚度的匹配式）。
+<table>
+<tr><th>穿透 (µm)</th><th>Newton 二次罚 k=1e5（N）</th><th>d̂=100 µm barrier，κ=1e6（N）</th></tr>
+<tr><td>1</td><td>0.10</td><td>0.03</td></tr>
+<tr><td>10</td><td>1.00</td><td>3.22</td></tr>
+<tr><td>50</td><td>5.00</td><td class="warn">119.3</td></tr>
+<tr><td>90</td><td>9.00</td><td class="warn">1224</td></tr>
+<tr><td>100</td><td>10.0</td><td class="bad">∞</td></tr>
+</table>
+<div class="figcap">数值脚本：<code>sim/newton_barrier_dhat_demo.py</code> → <code>results/newton_dhat_barrier_demo.json</code>。要点：barrier 不是「力更大」，而是「d→0 时力→∞、d≥d̂ 时为零」——在 0.1 mm 尺度上把「软」变「硬」，且不用把粒子半径缩到 0.2 mm（缩半径会同时改接触厚度/摩擦/步长）。</div>
+</div>
+
+<h2>四、好坏结论（连同原因）</h2>
+<table>
+<tr><th style="width:26%">结论</th><th>好 / 坏</th><th>原因</th></tr>
+<tr><td>MuJoCo 4.1 的 <code>ipc</code> 模式：真模型上能跑、不慢</td><td class="ok">好</td><td>rj45 模型 0.52 ms/步与默认一致，插入深度 15.94 vs 15.88 mm；用它做「硬接触参考列」现实可行。</td></tr>
+<tr><td>默认 flex 接触在高精度场景不够用</td><td class="bad">坏（且重要）</td><td>同一模型默认接触穿透 582 µm、力峰 35 N（规格 ≤25 N），因为软约束穿透 = 力/刚度，2 ms 步长下限制很死。</td></tr>
+<tr><td>该 flag 的适用边界</td><td class="warn">要写清</td><td>只覆盖 flex↔flex / flex↔静止几何；flex↔运动刚体（压头/机器人手指）仍是软接触 → 装配任务里「工具」这一侧仍然会穿透（我们实测 496 µm）。</td></tr>
+<tr><td>它叫「IPC」但不是 barrier</td><td class="warn">要改口径</td><td>4.1 文档：barrier-free augmented-Lagrangian + CCD。写文章不要把 MuJoCo 这个 flag 说成 barrier。</td></tr>
+<tr><td>Newton VBD 的 log barrier 在 0.1 mm 尺度能激活</td><td class="warn">条件成立</td><td>把粒子半径设到 0.2 mm 时，开/关 flag 的结果开始不同（上一轮 W2：软接触 373→377、z 0.3055→0.3048）。但代价是同时改了接触半径。</td></tr>
+<tr><td>d̂-decoupled barrier 提案</td><td class="ok">方向对，未落地</td><td>数值上 100 µm 处力发散、与半径无关，形式上满足 0.1 mm 间隙的「硬」要求；一旦进 Newton 内核（patch 已写好），就不必缩半径。</td></tr>
+<tr><td>soft_seal_insert v0</td><td class="warn">骨架能跑，还不能下结论</td><td>槽形是玩具级、没有真机力曲线；且受「压头软接触」污染 → 下一步要把压头也做成 IPC 覆盖的形式（如用滑轨质点的柔性压头或改成重力/膜加载）。</td></tr>
+</table>
+
+<h2>五、下一步（W5）</h2>
+<ol>
+<li>把 <code>soft_seal_insert</code> 的「压头」改掉：要么把压头也做成 flex（让 ipc 模式覆盖它），要么改成「先固定密封条、再让槽升上来」（槽是静态几何 → IPC 覆盖）。这样两边才是同一个接触模型对照。</li>
+<li>给它标定：槽形用真实密封条截面（U / Ω 唇口），力曲线对比 gasket-assembly 真机数据的量级。</li>
+<li>把 d̂ patch 打到本地 Newton 试编译 + 在 <code>example_vbd_soft_rigid_contact</code> 上跑 r=3 mm 但 d̂=0.1 mm 的一格，验证数值稳定。</li>
+</ol>
+
+<div class="sub" style="margin-top:26px">相关：<a href="flex_step1_report.html">柔性体第一步（W1+W2）</a> · <a href="flexible_industry_report.html">产业界调研</a> · <a href="paper_rigid_report.html">刚体论文式报告</a> · <a href="index.html">首页</a></div>
+</div></body></html>
