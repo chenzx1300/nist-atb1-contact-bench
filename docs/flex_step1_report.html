@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>柔性体第一步：MuJoCo 4.1「IPC」模式 vs 默认 flex 接触（RJ45 卡扣插入）+ Newton 小半径探针</title>
+<style>
+body{margin:0;background:#0e1217;color:#e6ecf3;font:16px/1.85 -apple-system,"Noto Sans CJK SC","PingFang SC",sans-serif}
+.wrap{max-width:1000px;margin:0 auto;padding:34px 22px 100px}
+h1{font-size:24px;margin:0 0 4px} h2{font-size:20px;margin:36px 0 8px;color:#9fcbff;border-left:4px solid #3d7eea;padding-left:10px}
+h3{font-size:16.5px;margin:18px 0 4px;color:#cfe3ff}
+.sub{color:#8a97a6;font-size:13.5px}
+.card{background:#161b22;border:1px solid #26303c;border-radius:12px;padding:14px 16px;margin:12px 0}
+table{width:100%;border-collapse:collapse;font-size:13.5px;margin:6px 0}
+td,th{border-bottom:1px solid #25303c;padding:6px 6px;text-align:left;vertical-align:top}
+th{color:#8a97a6;font-weight:600}
+.ok{color:#58d18a}.warn{color:#f0b34a}.bad{color:#f2706e}.mute{color:#8a97a6}
+code{background:#1d2530;padding:1px 6px;border-radius:5px;font-size:13px;color:#ffd9a0}
+.figure{background:#12171d;border:1px solid #222c37;border-radius:10px;padding:10px;margin:10px 0}
+.figcap{color:#8a97a6;font-size:12.5px;padding-top:4px}
+a{color:#7fb5ff}
+ul,ol{margin:6px 0 6px 22px;padding:0} li{margin:4px 0}
+</style></head><body><div class="wrap">
+<h1>柔性体第一步（W1 + W2）：MuJoCo 4.1「IPC」模式 vs 默认 flex 接触（RJ45 卡扣插入）</h1>
+<div class="sub">2026-12-27 · 代码 <code>benchmarks/nist_atb1/v1/sim/mj_flex/rj45_bench.py</code> · 结果 <code>results/mj_flex_rj45_ipc.json</code> · 探针 <code>sim/newton_soft_rigid_probe.py</code></div>
+
+<h2>一、做了什么</h2>
+<div class="card">
+<b>W1（MuJoCo 侧）</b>：把 MuJoCo 官方 <code>model/flex/rj45.xml</code>（Apache-2.0，1:1 的 RJ45 插头/插座 + 可变形 4 格弹性卡扣 latch，224 个 flex 顶点）拉进仓库，改两处适配本机 MuJoCo 4.1.0：
+<ol>
+<li>去掉 <code>&lt;default&gt;&lt;flex&gt;&lt;contact ipc="true"/&gt;&lt;/flex&gt;&lt;/default&gt;</code> —— 这是 MuJoCo main 才有的属性，4.1 会报 unrecognized element；</li>
+<li>生成 <code>rj45_ipc.xml</code>：在 <code>&lt;option&gt;</code> 里加 <code>&lt;flag ipc="enable"/&gt;</code>，开启 4.1 文档里写的「Experimental IPC 2D contact」。</li>
+</ol>
+然后用模型自带的 <code>insert</code> 位置执行器（slide 关节，kp=4000，±80 N）把插头从 0 推到 16.2 mm（0.3 s 斜坡 + 1.2 s 保持），同一个场景各跑一遍「默认 flex 接触」与「IPC 模式」，比较插入深度、穿透、接触力、执行器力、步时。</div>
+
+<h2>二、结果</h2>
+<div class="figure">
+<table>
+<tr><th>指标</th><th>默认 flex 接触（4.1 的软约束）</th><th>IPC 模式（<code>ipc=enable</code>）</th></tr>
+<tr><td>最终插入深度</td><td>15.88 mm</td><td>15.94 mm</td></tr>
+<tr><td>到 15 mm 的时间</td><td>0.296 s</td><td>0.294 s</td></tr>
+<tr><td>最大穿透（<code>contact.dist</code>）</td><td class="bad">582 µm（0.58 mm）</td><td class="mute">不可从 <code>contact</code> 读（见下）</td></tr>
+<tr><td>峰值接触法向力</td><td class="bad">35.1 N</td><td class="mute">不可从 <code>contact</code> 读</td></tr>
+<tr><td>峰值执行器力（insert）</td><td>2.46 N</td><td>1.84 N</td></tr>
+<tr><td>接触行数 / 约束行数（峰值）</td><td>76 / 304</td><td>0 / 0（接触在 IPC 内部求解）</td></tr>
+<tr><td>flex 接触乘子 <code>flexvert_lambda</code></td><td class="mute">—</td><td>最大 5.34，活跃顶点 12 个</td></tr>
+<tr><td>CPU 步时</td><td>0.52 ms/步</td><td>0.52 ms/步</td></tr>
+</table>
+<div class="figcap">dt = 2 ms（模型默认），750 步/次，每次 ~0.39 s 墙钟。数据见 <code>results/mj_flex_rj45_ipc.json</code>（含 0.01 s 采样的轨迹）。</div>
+</div>
+
+<div class="card">
+<b>三条发现</b>
+<ul>
+<li><b>4.1 的 IPC 模式能跑通真实的柔性卡扣模型，而且不慢</b>（0.52 ms/步，与默认完全一样；750 步 0.4 秒）。</li>
+<li><b>默认 flex 接触在这件事上错得不少</b>：穿透 582 µm、接触法向力峰 35 N —— 这个模型注释里写的规格是「≤25 N 插入、≥50 N 锁住」。IPC 模式下 <code>d.contact</code> 为空（文档：IPC 模式自己解 flex–flex / flex–静止几何 的接触，不生成常规接触行），所以穿透/力不能从 <code>contact</code> 读；能读的是每个 flex 顶点的接触乘子 <code>flexvert_lambda</code>（12 个活跃顶点、最大 5.34）—— 证明接触确实发生了。</li>
+<li><b>别把它叫「barrier」</b>：4.1 的文档写得很清楚，这个模式是「barrier-free augmented-Lagrangian outer loop + 连续碰撞检测（CCD）保证每一步无穿透」，不是 IPC 论文里的 barrier 势。所以引用时要说「MuJoCo 4.1 的实验性 AL+CCD 接触模式」。这一点和我们「barrier 硬接触」的主线是两回事，必须区分。</li>
+</ul></div>
+
+<h2>三、W2：Newton VBD，把粒子半径压小之后 log barrier 才真的生效</h2>
+<div class="card">上一轮我们发现 Newton 的刚–柔 log barrier 只在穿透 &gt; r/2 时才和二次罚分叉（r=3 mm 时到 1.5 mm 才分叉）。这一轮把布兜例子里的粒子半径改成 <b>0.2 mm</b>（那么 τ = 0.1 mm，正好对应 0.1 mm 间隙）跑 30 帧，开/关 <code>rigid_soft_contact_use_log_barrier</code> 对比：
+<table>
+<tr><th></th><th>barrier 关</th><th>barrier 开</th></tr>
+<tr><td>软接触数（末帧）</td><td>373</td><td>377</td></tr>
+<tr><td>min gap（同一几何量）</td><td>-0.38683</td><td>-0.38637</td></tr>
+<tr><td>刚体 z（mesh / sphere）</td><td>0.30550 / 0.30871</td><td class="warn">0.30480 / 0.30871</td></tr>
+<tr><td>帧耗时（CPU）</td><td>1.11 s</td><td>1.12 s</td></tr>
+</table>
+<b>解读（要诚实）</b>：半径 0.2 mm 时打开 barrier 结果<b>确实变了</b>（与 law 分析一致：τ=0.1 mm 进入有效区），但这是「布兜装刚体」的例子、没有可读的穿透/力指标，只能说「激活了」，不能证明「更好」。要下结论必须换成有穿透/力读数的场景（比如把 VBD 接到 rj45 或自建的密封条场景上）。</div>
+
+<h2>四、下一步（W3 / W4）</h2>
+<ol>
+<li><b>W3 起 <code>soft_seal_insert</code> 任务包</b>：几何用 MuJoCo flex（一维杆或薄壳，参考 rj45 的 <code>flexcomp</code> 写法）+ U 形槽（静态 mesh）；指标定义照刚体的那套：穿透、压入力–位移曲线、保持力、卡滞率、插入时间。<br>
+其中「穿透/力怎么读」已经被这轮探针回答了：IPC 模式没有常规接触行 → <b>任务包的默认列（软接触）读 contact，硬接触列读 flexvert_lambda + 几何检查</b>，两边用各自的量对照，而不是硬凑同一个字段。</li>
+<li><b>W4 改 law</b>：把 Newton 的 barrier 激活阈值 d̂ 与粒子半径解耦（<code>_evaluate_rigid_soft_contact_force_norm</code>，IPC 式 <code>b(d)=-κ(d̂-d)² ln(d/d̂)</code>）。</li>
+<li><b>顺带</b>：给 rj45 场景出 2 段对比视频（默认 vs IPC），和刚体的视频放一起，报告页可直接播放。</li>
+</ol>
+
+<div class="sub" style="margin-top:26px">相关：<a href="flexible_industry_report.html">柔性体产业界报告（NeDO / 谋先飞 / 51）</a> · <a href="flexible_body_report.html">柔性体评测集 + 探针</a> · <a href="paper_rigid_report.html">刚体论文式报告</a> · <a href="index.html">首页</a></div>
+</div></body></html>

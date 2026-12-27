@@ -1,0 +1,64 @@
+{
+ "task": "Newton VBD cloth-bag vs rigid shapes, particle_radius=0.2 mm, 30 frames",
+ "note": "probe only: shows the barrier flag becomes active at r=0.2 mm; no penetration/force readout in this example",
+ "rows": [
+  {
+   "log_barrier": false,
+   "frames": 30,
+   "wall_s": 33.8,
+   "frame_ms_median": 1114.0,
+   "soft_contacts_last": [
+    363,
+    363,
+    365,
+    369,
+    373
+   ],
+   "gap_min_last": [
+    -0.36623166644498656,
+    -0.3662826652641901,
+    -0.3662830952229813,
+    -0.36627929161089906,
+    -0.3662163047076433
+   ],
+   "gap_min_overall": -0.38683330087595263,
+   "body_z_final": {
+    "mesh": 0.3055019676685333,
+    "cone": 0.3102203905582428,
+    "sphere": 0.3087123930454254,
+    "box": 0.31123673915863037,
+    "capsule": 0.31649214029312134,
+    "cylinder": 0.30426225066185
+   }
+  },
+  {
+   "log_barrier": true,
+   "frames": 30,
+   "wall_s": 34.3,
+   "frame_ms_median": 1119.6,
+   "soft_contacts_last": [
+    366,
+    367,
+    369,
+    373,
+    377
+   ],
+   "gap_min_last": [
+    -0.3766741068986319,
+    -0.3765336002267944,
+    -0.37653945390159527,
+    -0.37659708277044657,
+    -0.37667066884086403
+   ],
+   "gap_min_overall": -0.3863651374032029,
+   "body_z_final": {
+    "mesh": 0.3047986328601837,
+    "cone": 0.3102705180644989,
+    "sphere": 0.3087124228477478,
+    "box": 0.31123673915863037,
+    "capsule": 0.31649214029312134,
+    "cylinder": 0.3042618930339813
+   }
+  }
+ ]
+}

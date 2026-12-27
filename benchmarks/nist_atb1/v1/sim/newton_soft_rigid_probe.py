@@ -41,9 +41,12 @@ def main():
     ap.add_argument("--log-barrier", action="store_true")
     ap.add_argument("--out", default="")
     ap.add_argument("--device", default="cpu")
+    ap.add_argument("--radius", type=float, default=None, help="override particle_radius (m)")
     args = ap.parse_args()
 
     ex = load_example()
+    if args.radius is not None:
+        ex.PARAMS["particle_radius"] = float(args.radius)
     # inject the barrier flag into every SolverVBD constructed by the example
     orig = newton.solvers.SolverVBD
 
