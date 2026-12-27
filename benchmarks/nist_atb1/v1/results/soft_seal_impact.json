@@ -1,0 +1,46 @@
+{
+ "task": "soft_seal_insert impact test (no pusher, seal with initial downward velocity)",
+ "note": "channel walls 1 mm thick, top z=12 mm; seal 49.5x13.5 mm, 48 verts, dt 2 ms, 0.3 s",
+ "rows": [
+  {
+   "v0_m_s": -0.5,
+   "ipc": false,
+   "zmin_mm": 4.93,
+   "ymax_mm": 7.07,
+   "max_penetration_um": 0.0,
+   "peak_contact_force_n": 0.13,
+   "lambda_max": 0.0,
+   "ncon_end": 198
+  },
+  {
+   "v0_m_s": -0.5,
+   "ipc": true,
+   "zmin_mm": 12.34,
+   "ymax_mm": 6.75,
+   "max_penetration_um": 0.0,
+   "peak_contact_force_n": 0.0,
+   "lambda_max": 0.014,
+   "ncon_end": 0
+  },
+  {
+   "v0_m_s": -1.5,
+   "ipc": false,
+   "zmin_mm": -370.47,
+   "ymax_mm": 8.9,
+   "max_penetration_um": 976.2,
+   "peak_contact_force_n": 0.29,
+   "lambda_max": 0.0,
+   "ncon_end": 0
+  },
+  {
+   "v0_m_s": -1.5,
+   "ipc": true,
+   "zmin_mm": 12.27,
+   "ymax_mm": 7.33,
+   "max_penetration_um": 0.0,
+   "peak_contact_force_n": 0.0,
+   "lambda_max": 0.015,
+   "ncon_end": 0
+  }
+ ]
+}

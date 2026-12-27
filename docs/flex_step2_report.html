@@ -89,6 +89,12 @@ ipc 模式的文档边界是：<b>flex↔flex、flex↔静止几何</b>（plane/
 <tr><td>B. 去掉压头、纯重力落槽</td><td>密封条从 13.2 mm 自由落到 10 mm 宽槽口（全是 flex↔静止 box，完全在覆盖范围）</td><td class="mute">无区分度：默认 zmin 12.97 mm / 穿透 0；ipc zmin 12.34 mm / 穿透 0</td><td>载荷太小（质量 0.05 kg、落差 1 mm），默认软接触的穿透本来就可忽略</td></tr>
 </table>
 <b>可用的结论</b>：在 MuJoCo 4.1 这类「flex 接触走 IPC 模式」里，<b>运动工具（压头/夹爪/手指）对柔性体的接触精度仍然没有硬接触保障</b>。要让柔性体装配两侧都硬，只有两条路：<b>（i）改加载方式</b>——让槽/模具运动、密封条固定不动（静态几何会被 ipc 接管）；<b>（ii）不走 MuJoCo 的 ipc，改走 Newton VBD 的 d̂ barrier 提案</b>（W4 那个，把整个求解器的接触都变硬）。<br>
+<div class="card" style="margin-top:10px"><b>C. 去掉压头、给密封条一个向下的初速度（撞击槽口）</b>：这样接触只剩 flex↔静止 box（完全在 ipc 覆盖范围），见 <code>sim/mj_flex/seal_impact.py</code> / <code>results/soft_seal_impact.json</code>。
+<table>
+<tr><th>初速度</th><th>默认 zmin / 穿透</th><th>ipc zmin / 穿透</th><th>判断</th></tr>
+<tr><td>-0.5 m/s</td><td>4.93 mm / 0 µm（条弯进槽里）</td><td>12.34 mm / 0 µm（留在槽口上）</td><td class="warn">两个模式行为不同，但没有真机对照，不能说谁对</td></tr>
+<tr><td>-1.5 m/s</td><td class="bad">-370 mm / 976 µm —— <b>穿墙飞走</b></td><td class="ok">12.27 mm / 0 µm —— 接住了</td><td class="ok">干净结论：高速撞击下默认软接触会打穿 1 mm 厚的槽壁（时间步 2 ms 跟不上），ipc（CCD）不会</td></tr>
+</table></div>
 这一轮 <code>seal_bench.py</code> 已回到「box 刀形压头 + margin=1 mm」的配置（报告第二节、视频、JSON 都是这一版：default 737 µm / ipc 496 µm，其中 496 µm 全来自压头对）。</div>
 
 <h2>六、下一步（W6）</h2>
