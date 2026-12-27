@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>0.1 mm 装配里的接触：软约束 vs barrier —— 刚体夹持+装配验证报告（论文式简报）</title>
+<style>
+body{margin:0;background:#0e1217;color:#e6ecf3;font:16px/1.85 -apple-system,"Noto Sans CJK SC","PingFang SC",sans-serif}
+.wrap{max-width:1000px;margin:0 auto;padding:34px 22px 100px}
+h1{font-size:26px;margin:0 0 4px} h2{font-size:20px;margin:38px 0 8px;color:#9fcbff;border-left:4px solid #3d7eea;padding-left:10px}
+h3{font-size:16.5px;margin:20px 0 4px;color:#cfe3ff}
+.sub{color:#8a97a6;font-size:13.5px}
+.abstract{background:#14202c;border:1px solid #2b4258;border-radius:12px;padding:14px 18px;margin:14px 0}
+.card{background:#161b22;border:1px solid #26303c;border-radius:12px;padding:14px 16px;margin:12px 0}
+table{width:100%;border-collapse:collapse;font-size:13.5px;margin:6px 0}
+td,th{border-bottom:1px solid #25303c;padding:6px 6px;text-align:left;vertical-align:top}
+th{color:#8a97a6;font-weight:600}
+.ok{color:#58d18a}.warn{color:#f0b34a}.bad{color:#f2706e}.mute{color:#8a97a6}
+code{background:#1d2530;padding:1px 6px;border-radius:5px;font-size:13px;color:#ffd9a0}
+.figure{background:#12171d;border:1px solid #222c37;border-radius:10px;padding:10px;margin:10px 0}
+.figcap{color:#8a97a6;font-size:12.5px;padding-top:4px}
+a{color:#7fb5ff}
+ul,ol{margin:6px 0 6px 22px;padding:0} li{margin:4px 0}
+.chip{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;background:#223348;color:#9fcbff;margin-right:6px}
+</style></head><body><div class="wrap">
+<h1>0.1 mm 装配里的接触：软约束 vs barrier</h1>
+<div class="sub">刚体夹持 + 销孔装配验证报告 · 2026-12-26 · 数据：<code>benchmarks/nist_atb1/v1/results/</code> · 代码：<code>benchmarks/nist_atb1/v1/sim/</code></div>
+
+<div class="abstract"><b>摘要（先看这段）。</b>工业装配里「4 mm 的销插进公差 0.1 mm 的孔」这种任务，仿真做不准的根源往往不是求解器没算对，而是<b>接触模型本身是软约束</b>——它允许物体互相穿透一点，穿透的多少就是误差。我们搭了一个可复现的 NIST ATB1 销孔基准（刚性夹持 L1 与自由抓取 L2 两档），在同一套 Franka + MuJoCo 场景里比较了 <b>MuJoCo 软接触（PGS / CG / Newton 三种求解器）</b> 和 <b>我们外挂的 barrier 硬接触（R3 原型）</b>。结果：<b>换求解器改不动穿透（0.10 mm 偏移下都是 31.7 µm 左右），换接触模型直接降到 0，且插入深度从卡在 2.1 mm 变成插到底 2.95 mm</b>；1° 倾角下软接触 0.05 mm 偏移就失败而 barrier 四格全过；自由抓取（L2）下软接触 5 次扰动只过 1 次、barrier 5/5 全过。同时暴露了一个硬限制：<b>这个 barrier 是显式外力，遇到柔顺夹持器就数值发散</b>——所以下一步必须是隐式 barrier（Newton VBD / ADMM）。</div>
+
+<h2>1. 背景：为什么 0.1 mm 的装配值得较真</h2>
+<div class="card">销和孔之间的间隙如果是 0.1 mm（半径方向只有 0.05 mm），机器人只要稍微歪一点、位置偏一点，销就会被孔沿挡住、卡死或带进很长的轴测。这类「接触很多的装配」在真实产线上靠的是力控、搜索策略、柔顺腕（RCC）来救；而在仿真里训练这些策略，前提是<b>仿真自己得先能表达接触</b>：<br>
+- 软约束（penalty）把接触力建成「穿透深度 × 刚度」，于是仿真里的销永远比真机多插进去一截；<br>
+- 刚体接触的 LCP / 互补法求解稳定，但求解器参数（迭代次数、预条件）会改变失败方式；<br>
+- barrier（障碍函数）法让物体在「距离趋近零」时势能趋于无穷，从而<b>把穿透压到 0</b>（IP C / 连续碰撞检测那一支）。<br>
+本项目就是验证一件事：<b>在 0.1 mm 间隙的装配上，换接触模型（软约束 → barrier）比换求解器更有用</b>，以及把这句话做成可复现、可被审稿人检查的实验。</div>
+
+<h2>2. 调研：接触仿真的几条技术路线，各自的优劣</h2>
+<table>
+<tr><th>路线</th><th>代表工作</th><th>优点</th><th>缺点 / 代价</th><th>和我们关系</th></tr>
+<tr><td><b>罚函数 / 软约束</b></td><td>MuJoCo 默认 solref/solimp、PhysX、Isaac Gym 默认</td><td>简单、快、天然有梯度；引擎生态最大（MuJoCo / Isaac / SAPIEN 都用）</td><td><b>允许穿透</b>：穿透 = 力 / 刚度，刚度受时间步和数值稳定限制，0.1 mm 间隙下穿透和真实力都失真</td><td><b>B0 基线</b>（本报告的被比较对象）</td></tr>
+<tr><td><b>LCP / 互补法</b></td><td>Stewart–Trinkle、Anitescu、MuJoCo 的 PGS / CG / Newton 求解器</td><td>接触是硬约束（无穿透）；求解速度快</td><td>结果依赖求解器迭代与正则化；大规模接触收敛性差；不同求解器在同一场景给出不同的动态结果（正是我们的发现）</td><td>L1 里 PGS / CG / Newton 三门对照</td></tr>
+<tr><td><b>Barrier / IPC 系</b></td><td>IPC（Li et al., TOG 2020）、GPU-IPC、<b>Zhao &amp; Choo, “A barrier method for frictional contact on embedded interfaces”, CMAME 393 (2022) 114820</b>；FEM 里 penalty vs barrier 的对比工作（CMAME/2024–25）</td><td><b>穿透严格为 0</b>（势能→∞）；与连续碰撞检测配合可以做到不穿不漏；摩擦处理干净</td><td>势能在接触附近很陡 → 需要隐式积分（牛顿法 + 线搜索）；每步成本高；实现重——这正是 CMAME 那批文章花大篇幅的地方</td><td><b>我们要验证的方向</b>；我们的 R3 是它的显式近似</td></tr>
+<tr><td><b>VBD / XPBD 位置法</b></td><td>VBD（Newton 默认的多体求解器之一）、XPBD；Newton v1.10 的 <code>SolverVBD</code></td><td>隐式、稳定、GPU 友好；自带粒子 log-barrier 选项</td><td>刚体–刚体接触仍是罚函数（我们查了源码）；它的 barrier 激活阈值绑在粒子半径上（见第 6 节探针）</td><td>候选的「隐式 barrier」载体（R1）</td></tr>
+<tr><td><b>学出来的求解器</b></td><td><b>NeDO（Neural Deformable Optimizer, arXiv 2612.31513, 2026-12；大连理工 + NVIDIA）</b>：GNN 在隐式 Euler 迭代里预测一步更新，接触由数值模块 + DAT（Divide &amp; Truncate）截断；已合入 Newton 为 <code>SolverNeDO</code></td><td>在迭代内学习、保留物理势能与碰撞检查；可调迭代预算；对柔性体（布）很快</td><td>需要 GPU 训练与推理；接触仍是「数值截断」而非解析 barrier；刚体/装配尚未验证</td><td>柔性体方向的前沿；可作为我们 later 的「学习加速」层，不替代接触模型本身</td></tr>
+<tr><td><b>ADMM 耦合</b></td><td>Newton <code>SolverCoupledADMM</code>；MuJoCo + VBD 耦合例子</td><td>可以机器人部分用成熟引擎、接触部分用另一套求解器</td><td>工程重、时间步/力回传稳定性要重新设计</td><td>R2 候选（见 B_SPIKE_R1_R2.md）</td></tr>
+</table>
+<div class="card"><b>一句话的调研结论</b>：这个领域不缺「硬接触怎么做」（IPC/barrier/CMAME），也不缺「快怎么做」（罚函数/LCP/GPU）；缺的是<b>把硬接触拿到真实装配尺度上、按工程口径做对照的证据</b>——0.1 mm 间隙、力曲线、卡死、倾斜、柔顺夹持。本报告补的就是这一块。</div>
+
+<h2>3. 我们怎么做</h2>
+<h3>3.1 基准与场景</h3>
+<div class="card">NIST Assembly Task Board 1（ATB1）4 mm 销 / 0.104 mm 直径间隙（ISO 286）。本机 CPU 上搭了两个层级：<br>
+- <b>L1 刚性夹持</b>（<code>panda_insert.py</code>）：销固定在 Franka 手上，只考「插入」这一件事；<br>
+- <b>L2 自由抓取</b>（<code>panda_l2.py</code>）：销是自由刚体，先抓、再搬、再插，考「抓 + 插」全链路（夹持力控 10 N）。<br>
+孔先用 72 边形代理（真实 NIST CAD 还没换，G0 待办）。</div>
+
+<h3>3.2 两种接触模型（同一个场景、同一个控制器）</h3>
+<div class="card"><b>B0 软接触</b>：MuJoCo 默认 solref/solimp，求解器分别跑 PGS / CG / Newton 各 100 次迭代。<br>
+<b>V3 barrier（R3 原型）</b>：把销–孔壁的 MuJoCo 接触关掉，改成在每一步给销体外挂一个势能力：barrier 势 <code>b(g) = -κ(d̂-g)² ln(g/d̂)</code>（g 为销轴到孔壁的距离，d̂ = 0.2 mm，κ = 20），力上限 300 N。名字叫 barrier，但它是<b>显式力</b>——这正是本报告要如实说明的局限。</div>
+
+<h3>3.3 三个变量：偏移、倾角、夹持柔顺度</h3>
+<div class="card">- 横向偏移 0 / 0.05 / 0.08 / 0.10 mm（0 到 1 倍半径间隙）；<br>
+- 倾角 0° / 1°（绕 y 轴倾斜，落在偏移平面内；IK 改成「盯销尖」而不是盯手，否则倾斜 1° 会让销尖悄悄偏出孔轴约 1.9 mm）；<br>
+- 夹持器：刚性焊接 / 4 自由度弹簧（x,y 滑动 200 N/m；rx,ry 转动 20 N·m/rad；ζ≈0.3），模拟工业里的 RCC 柔顺腕。</div>
+
+<h2>4. 评测是什么：任务定义、成功判据与指标</h2>
+<table>
+<tr><th>项</th><th>定义</th><th>为什么</th></tr>
+<tr><td>严格成功</td><td>插入深度 ≥ 2.5 mm（深度 13 mm 目标、5 mm/s）</td><td>不只是「碰到孔」就算成功；ATB1 的口径更宽松，我们取更严的</td></tr>
+<tr><td>最大穿透</td><td>接触几何的最大负间距（µm）</td><td>直接对应「软约束画错」的量</td></tr>
+<tr><td>峰值接触力</td><td>插入过程中最大接触合力（N）</td><td>对应真机堵转/力峰；以及是否卡滞</td></tr>
+<tr><td>插入深度</td><td>最终销尖进入孔内的深度（mm）</td><td>卡浅 / 卡死 vs 到底</td></tr>
+<tr><td>抓取成功 / 滑移（L2）</td><td>抓取后是否仍在指间、运输与插入过程中的滑动量（mm）</td><td>自由抓取的下游依赖</td></tr>
+<tr><td>预跑与时间步</td><td>0.4 s 预稳；dt = 0.5 ms；速度 5 mm/s；PGS 主、CG / Newton 作对照</td><td>所有格子在相同条件下重跑（见 §5.4 的复现说明）</td></tr>
+</table>
+
+<h2>5. 结果</h2>
+<h3>5.1 L1：同一偏移下换求解器 / 换接触模型（0° 倾角，刚性夹持）</h3>
+<div class="figure">
+<table>
+<tr><th>偏移</th><th>PGS 软</th><th>CG 软</th><th>Newton 软</th><th>barrier (R3)</th></tr>
+<tr><td>0.00 mm</td><td class="ok">2.94 ✓</td><td class="ok">2.94 ✓</td><td class="ok">2.94 ✓</td><td class="ok">2.94 ✓</td></tr>
+<tr><td>0.05 mm</td><td class="ok">2.94 ✓</td><td class="ok">2.94 ✓</td><td class="ok">2.94 ✓</td><td class="ok">2.94 ✓</td></tr>
+<tr><td>0.08 mm</td><td class="bad">2.05 ✗</td><td class="bad">1.54 ✗</td><td class="warn">2.35 ✗</td><td class="ok">2.95 ✓</td></tr>
+<tr><td>0.10 mm</td><td class="bad">2.17 ✗</td><td class="bad">2.17 ✗</td><td class="bad">2.07 ✗</td><td class="ok">2.95 ✓</td></tr>
+</table>
+<div class="figcap">格子 = 最终插入深度（mm），≥2.5 为严格成功。软接触的最大穿透：0.08 mm 时 26.2 µm（三门一致）、0.10 mm 时 31.7–31.8 µm（三门一致）；barrier 全程 0 µm、力 ≤ 3.2 N。</div>
+</div>
+<div class="card"><b>关键观察</b>：<br>
+① <b>三种求解器在同一软接触下穿透几乎相同</b>（26.2 / 31.7 µm）——这是软接触定律（穿透 = 力/刚度）决定的，不是求解器没解准。换求解器只能改「动态结果」（卡浅深度不一样：2.05 vs 1.54 vs 2.35），改不了「接触画错」本身。<br>
+② <b>换成 barrier，穿透从 31.7 µm → 0，深度从 2.17 → 2.95 mm（插到底），峰值力从 17.7 N → 3.2 N</b>。</div>
+
+<h3>5.2 1° 倾角与柔顺夹持：8 组 × 4 个偏移（32 格）</h3>
+<div class="figure">
+<table>
+<tr><th>倾角</th><th>夹持</th><th>接触</th><th>0.00</th><th>0.05</th><th>0.08</th><th>0.10</th></tr>
+<tr><td>0°</td><td>刚性</td><td>soft</td><td class="ok">2.94</td><td class="ok">2.94</td><td class="bad">2.05 ✗</td><td class="bad">2.17 ✗</td></tr>
+<tr><td>0°</td><td>刚性</td><td>barrier</td><td class="ok">2.94</td><td class="ok">2.94</td><td class="ok">2.95</td><td class="ok">2.95</td></tr>
+<tr><td>0°</td><td>柔顺</td><td>soft</td><td class="ok">2.94</td><td class="ok">2.94</td><td class="ok">2.93</td><td class="ok">2.93</td></tr>
+<tr><td>0°</td><td>柔顺</td><td>barrier</td><td class="warn">不稳</td><td class="warn">不稳</td><td class="warn">不稳</td><td class="warn">不稳</td></tr>
+<tr><td>1°</td><td>刚性</td><td>soft</td><td class="ok">2.94</td><td class="bad">2.04 ✗</td><td class="bad">2.04 ✗</td><td class="bad">0.00 ✗</td></tr>
+<tr><td>1°</td><td>刚性</td><td>barrier</td><td class="ok">2.94</td><td class="ok">2.94</td><td class="ok">2.95</td><td class="ok">2.95</td></tr>
+<tr><td>1°</td><td>柔顺</td><td>soft</td><td class="ok">2.94</td><td class="ok">2.93</td><td class="ok">2.93</td><td class="ok">2.93</td></tr>
+<tr><td>1°</td><td>柔顺</td><td>barrier</td><td class="warn">不稳</td><td class="warn">不稳</td><td class="warn">不稳</td><td class="warn">不稳</td></tr>
+</table>
+<div class="figcap">数字 = 插入深度（mm）。柔顺 = 4 自由度弹簧夹持器（200 N/m，20 N·m/rad）。「不稳」= 穿透 1.4–2.0 mm、力 1.5–3.0 kN 的数值发散。</div>
+</div>
+<div class="card"><b>解读</b>：<br>
+① 1° 倾角让刚性夹持的软接触从 0.05 mm 就开始失败（2.04 mm，10 N），而 <b>barrier 四格全过，且把销「扶正」了</b>（楔形力把倾斜的销推回孔轴）。<br>
+② 柔顺夹持器让软接触全过（1° × 0.10 mm 也插到 2.93 mm），但仍有 22–41 µm 的软接触穿透。<b>柔顺与 barrier 是两种不同解药、效果部分重叠</b>——报告里要分开说，不能累加成一条功劳。<br>
+③ <b>R3 显式 barrier 在柔顺夹持下全部发散</b>（时间步降到 0.1 / 0.05 ms 依然发散）。barrier 刚度 O(1e5) N/m 压在 200 N/m 弹簧上、销子 ~1 g，显式积分必然失稳。这是「R3 只能当原型」最硬的证据。</div>
+
+<h3>5.3 L2：自由抓取 → 搬运 → 插入（力控夹持 10 N）</h3>
+<div class="card">
+<b>偏移扫描（0 / 0.05 / 0.08 / 0.10 mm）</b>：软接触前三档通过（4.58–4.60 mm），<b>0.10 mm 失败（0.01 mm）</b>；barrier 四档全过（4.58 mm，孔壁穿透 0）。<br>
+<b>抓取扰动 5 组（dx ±0.5 mm，dz ±1.5 mm，偏移 0.10 mm）</b>：软接触 <b>1/5 通过</b>；barrier <b>5/5 通过</b>。<br>
+<b>如实说明</b>：L2 夹持力只有 ~2.6 N（指令 10 N 时实测），运输滑移 3.3–5.4 mm；这是「抓取原型」而不是「抓取鲁棒性证据」。</div>
+
+<h3>5.4 复现说明（本轮重跑）</h3>
+<div class="card">本轮把预稳定窗口固定成 0.4 s 仿真时间、IK 改为盯销尖，然后把 L1 扫描（<code>run_sweep.py</code>）与 32 格倾斜/柔顺扫描（<code>run_tilt_sweep.py</code>）整表重跑：穿透与峰值力稳定在 1–3%（0.10 mm：31.7 µm / 17.7 N vs 之前 32.7 µm / 18.1 N），<b>但软接触卡住的最终深度对预稳定长度敏感</b>（PGS 0.10 mm：1.48 → 2.17 mm）。因此：<b>把 0.08/0.10 mm 的「卡住深度」当抖动而不是精确值</b>；通过/失败判定与 barrier 格子完全不变。L2 扫描重跑后逐位复现（8 行全同）。</div>
+
+<h3>5.5 动画（Franka 机器人，逐帧录像）</h3>
+<div class="card"><span class="mute">下面 4 段是 12-14 首轮跑出来的录像（画面上叠的字是那一次的实时数据；本轮重跑后穿透/力有 1–3% 的差别，动画只作定性示意）。每段都可以直接播放。</span></div>
+
+<div class="figure">
+<b>① L1 刚性夹持 · 偏移 0.10 mm：左 = V0 PGS 软接触，右 = V3 barrier（R3）</b>
+<video controls playsinline preload="metadata" poster="videos/posters/v0_vs_v3.jpg" style="width:100%;border-radius:8px;background:#000" src="videos/panda_soft_vs_barrier_offset010.mp4"></video>
+<div class="figcap">左：销被孔沿顶住，插到一半就停（画面上 pen 在涨）。右：barrier 的楔形力把销推回孔轴，插到底、pen=0。2.9 s，1280×360。</div>
+</div>
+
+<div class="figure">
+<b>② L1 刚性夹持 · 偏移 0.10 mm：三种软接触求解器并排（V0 PGS / V1 CG / V2 Newton）</b>
+<video controls playsinline preload="metadata" poster="videos/posters/solvers.jpg" style="width:100%;border-radius:8px;background:#000" src="videos/panda_solvers_offset010.mp4"></video>
+<div class="figcap">三个面板的穿透读数几乎一致（都是软接触定律给的数），但卡住的深度不一样——「换求解器不改穿透，只改动态结果」。2.9 s，1920×360。</div>
+</div>
+
+<div class="figure">
+<b>③ L2 自由抓取 → 搬运 → 插入 · 偏移 0.10 mm：左 = soft，右 = barrier</b>
+<video controls playsinline preload="metadata" poster="videos/posters/l2_cmp.jpg" style="width:100%;border-radius:8px;background:#000" src="videos/panda_l2_soft_vs_barrier_offset010.mp4"></video>
+<div class="figcap">销是自由刚体：手指先夹住（力控 10 N）、搬过来、再插。左（soft）在 0.10 mm 处卡在孔沿（深度 0.01 mm）；右（barrier）插到 4.58 mm。8.1 s，1280×360。</div>
+</div>
+
+<div class="figure">
+<b>④ L2 单独两段（可逐帧拖）</b>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+  <div><video controls playsinline preload="metadata" poster="videos/posters/l2_soft.jpg" style="width:100%;border-radius:8px;background:#000" src="videos/panda_l2_soft_offset010.mp4"></video><div class="figcap">soft</div></div>
+  <div><video controls playsinline preload="metadata" poster="videos/posters/l2_barrier.jpg" style="width:100%;border-radius:8px;background:#000" src="videos/panda_l2_barrier_offset010.mp4"></video><div class="figcap">barrier</div></div>
+</div>
+<div class="figcap">各 8.1 s，640×360。画面左上角的读数：peg z、抓取力、slip、pen。</div>
+</div>
+
+<div class="card"><b>看视频时注意</b>：动画里的人体/机械臂是 MuJoCo 的 Franka（官方 menagerie 模型），销是 4 mm 圆柱（orange），孔是 72 边形代理（不是 NIST CAD）；视频里没有渲染穿透，读数是叠上去的。录像脚本：<code>sim/panda_insert.py --render --video-out …</code>、<code>sim/panda_l2.py</code>。</div>
+
+<h2>6. 讨论：我们的方法现在站在哪</h2>
+<div class="card">
+<b>已经证明的</b>：在 0.1 mm 间隙、倾斜、抓取的条件下，<b>软接触的失效是系统性的</b>（穿透与卡死），而 <b>barrier 接触能消除穿透、消除卡死、把峰值力降 5 倍</b>；且这不是求解器的事。<br>
+<b>还没证明的</b>：R3 是显式外力（不是隐式 barrier），遇到柔顺夹持就发散；还没有上真机；孔还是 72 边形代理。要让审稿人认，需要把 R3 换成<b>隐式 barrier 的载体</b>——候选：① Newton VBD（但刚体–刚体无 barrier，得写算法）；② MuJoCo + VBD 的 ADMM 耦合（有脚手架）；③ MuJoCo 4.1 新的 2D IPC 模式（见柔性体报告）——对刚体销孔不直接适用，但证明「barrier 在 MuJoCo 里开始有官方入口」。<br>
+<b>和前沿的关系</b>：CMAME 系（Zhao &amp; Choo 2022 及后续）把 barrier 做成嵌入式界面 FEM 的稳健方法；NeDO 把「求解器的迭代」换成 GNN（但接触仍是数值截断）。我们这条路线的差异化是：<b>拿 barrier 去解「工业装配公差尺度」的问题，并用工程指标（穿透/力/卡死/倾斜/抓取）而不是只报收敛性</b>。</div>
+
+<h2>7. 下一步</h2>
+<div class="card">
+1）把 R3 换成隐式 barrier：B 早前已勘查——R1 要写算法、R2 有 ADMM 脚手架；先做 R2 最小验证（Franka + 4 mm 销 + 孔壁，看能否插到底、穿透、CPU 步时）。<br>
+2）换真 NIST CAD（目前 72 边形代理，板件 STL 缺）。<br>
+3）补 8 mm 与 D-sub 案例（spec.yaml 已写好参数）。<br>
+4）冻结 spec.yaml + SHA-256，开 B0/B1 5 seeds × 1000 episodes。<br>
+5）主证据外挂：FINEST（MIT、0.01–2 mm 间隙、力信号）作为第二证据。</div>
+
+<div class="sub" style="margin-top:28px">相关：<a href="g0_ab_report.html">G0 进度页</a> · <a href="benchmark_options.html">刚体评测集选择</a> · <a href="flexible_body_report.html">柔性体评测集 + 探针</a> · <a href="flexible_industry_report.html">柔性体产业界调研（NeDO / 谋先飞 / 51）</a></div>
+</div></body></html>

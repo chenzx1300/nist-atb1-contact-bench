@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 470" font-family="DejaVu Sans, Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="arr" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+      <path d="M0,0 L10,4 L0,8 z" fill="#64748b"/>
+    </marker>
+    <marker id="arrg" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+      <path d="M0,0 L10,4 L0,8 z" fill="#76b900"/>
+    </marker>
+  </defs>
+
+  <rect width="960" height="470" fill="#ffffff"/>
+
+  <!-- application -->
+  <rect x="330" y="24" width="300" height="46" rx="9" fill="#eef2ff" stroke="#c7d2fe"/>
+  <text x="480" y="52" text-anchor="middle" font-size="14" fill="#312e81">Application / RL loop / Isaac Lab</text>
+
+  <line x1="480" y1="70" x2="480" y2="94" stroke="#64748b" stroke-width="1.6" marker-end="url(#arr)"/>
+
+  <!-- authoring -->
+  <rect x="250" y="96" width="460" height="52" rx="9" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="480" y="117" text-anchor="middle" font-size="13" fill="#0f172a">ModelBuilder &#183; USD / MJCF / URDF import</text>
+  <text x="480" y="136" text-anchor="middle" font-size="11" fill="#64748b">shapes, joints, materials, actuators, tendons, particles</text>
+
+  <line x1="480" y1="148" x2="480" y2="172" stroke="#64748b" stroke-width="1.6" marker-end="url(#arr)"/>
+
+  <!-- data -->
+  <rect x="140" y="174" width="680" height="50" rx="9" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="480" y="195" text-anchor="middle" font-size="13" fill="#0f172a">Model &#183; State &#183; Control &#183; Contacts</text>
+  <text x="480" y="213" text-anchor="middle" font-size="11" fill="#64748b">one scene description shared by every solver</text>
+
+  <line x1="480" y1="224" x2="480" y2="248" stroke="#64748b" stroke-width="1.6" marker-end="url(#arr)"/>
+
+  <!-- solver box -->
+  <rect x="60" y="250" width="840" height="126" rx="12" fill="#ffffff" stroke="#76b900" stroke-width="1.6"/>
+  <text x="80" y="274" font-size="13" fill="#3f6212" font-weight="bold">SolverBase.step(state_in, state_out, control, contacts, dt)</text>
+
+  <g font-size="11" text-anchor="middle">
+    <rect x="80"  y="288" width="150" height="34" rx="7" fill="#ecfccb" stroke="#a3e635"/>
+    <text x="155" y="309" fill="#365314">MuJoCo (mujoco_warp)</text>
+
+    <rect x="242" y="288" width="88" height="34" rx="7" fill="#e0f2fe" stroke="#7dd3fc"/>
+    <text x="286" y="309" fill="#075985">XPBD</text>
+
+    <rect x="342" y="288" width="88" height="34" rx="7" fill="#e0f2fe" stroke="#7dd3fc"/>
+    <text x="386" y="309" fill="#075985">VBD</text>
+
+    <rect x="442" y="288" width="120" height="34" rx="7" fill="#e0f2fe" stroke="#7dd3fc"/>
+    <text x="502" y="309" fill="#075985">Featherstone</text>
+
+    <rect x="574" y="288" width="94" height="34" rx="7" fill="#fef3c7" stroke="#fcd34d"/>
+    <text x="621" y="309" fill="#78350f">Kamino</text>
+
+    <rect x="680" y="288" width="88" height="34" rx="7" fill="#fef3c7" stroke="#fcd34d"/>
+    <text x="724" y="309" fill="#78350f">Steel</text>
+
+    <rect x="780" y="288" width="100" height="34" rx="7" fill="#f3e8ff" stroke="#d8b4fe"/>
+    <text x="830" y="309" fill="#581c87">Implicit MPM</text>
+
+    <rect x="80"  y="330" width="88" height="34" rx="7" fill="#f3e8ff" stroke="#d8b4fe"/>
+    <text x="124" y="351" fill="#581c87">Style3D</text>
+
+    <rect x="180" y="330" width="118" height="34" rx="7" fill="#e0f2fe" stroke="#7dd3fc"/>
+    <text x="239" y="351" fill="#075985">SemiImplicit</text>
+
+    <rect x="310" y="330" width="190" height="34" rx="7" fill="#f1f5f9" stroke="#cbd5e1"/>
+    <text x="405" y="351" fill="#334155">Coupled (ADMM, experimental)</text>
+
+    <rect x="512" y="330" width="368" height="34" rx="7" fill="#f8fafc" stroke="#e2e8f0"/>
+    <text x="696" y="351" fill="#64748b">all solvers exchange forces, poses and constraints</text>
+  </g>
+
+  <line x1="480" y1="376" x2="480" y2="398" stroke="#64748b" stroke-width="1.6" marker-end="url(#arr)"/>
+
+  <!-- warp -->
+  <rect x="60" y="400" width="840" height="46" rx="10" fill="#0f172a"/>
+  <text x="480" y="421" text-anchor="middle" font-size="13" fill="#ffffff">NVIDIA Warp &#183; JIT-compiled kernels &#183; CUDA GPU or CPU fallback</text>
+  <text x="480" y="438" text-anchor="middle" font-size="10" fill="#94a3b8">MuJoCo C backend available for CPU-only machines</text>
+
+  <!-- feedback loop -->
+  <path d="M 900 205 C 940 205 940 60 640 47" fill="none" stroke="#76b900" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#arrg)"/>
+  <text x="905" y="130" font-size="10" fill="#3f6212" transform="rotate(90 905 130)">updated state</text>
+</svg>

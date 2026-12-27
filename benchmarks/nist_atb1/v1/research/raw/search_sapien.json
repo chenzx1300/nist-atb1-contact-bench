@@ -1,0 +1,55 @@
+{
+ "success": true,
+ "data": {
+  "web": [
+   {
+    "url": "https://openaccess.thecvf.com/content_CVPR_2020/papers/Xiang_SAPIEN_A_SimulAted_Part-Based_Interactive_ENvironment_CVPR_2020_paper.pdf",
+    "title": "SAPIEN: A SimulAted Part-Based Interactive ENvironment",
+    "description": "It faces challenges from four main aspects: 1) The envi ronment needs to reproduce the real-world physics to some level. As it is still infeasible to simulate real-world physics exactly, any physical simulator needs to decide the level of-details and accuracy it operates on. Some approximate physics by simulating rigid bodies and joints[36, 50, 10]; some handle soft deformable objects [50, 10]; and oth ers simulate fluid [50, 45]. ... 4) Most importantly, the environment requires sufficient content, scenes and objects for the robot to interact with, since data diversity is critical for training and evaluating learning-based algorithms. The content also determines how much we shall address challenges in the previous tasks: data with soft objects such as cloth requires deformable body simulation; translucent objects require special rendering techniques, and specific robot requires a specific interface. ... Our system, SAPIEN, is a realistic and physics-rich simulated environment that hosts a large set of articulated objects. At the core of SAPIEN are three main components: 1) SAPIEN Engine, an interaction-rich and physics-realistic simulation environment integrating PhysX physical engine and ROS control interface; this engine supports accurate simulation of rigid body and joint constraints for simulation of articulated objects. 2) SAPIEN Asset, including PartNet Mobility dataset, which contains 14K movable parts over ... To address the lack-of-content problem, our work provides a large-scale simulation-ready dataset, PartNet-Mobility dataset, that is constructed from 3D model datasets including PartNet [33] and ShapeNet [7]. ... Compared to these datasets, our dataset contains comparable number of objects (2,346), but with much more movable part annotations (14,068). Besides, our models have textures and motion range limits, which are crucial for the dataset to be simulatable. ... 3.1. SAPIEN Engine We use the open-source Nvidia PhysX physical engine to provide detailed robot-object interaction simulation. The system provides Robot Operating System (ROS) supports that are easy-to-use for end-stream robotic research. We provide both synchronous and asynchronous modes of simulation to support reinforcement learning training and robotics tasks. Physical Simulation. We choose PhysX 4.1 [36] to pro vide rigid body kinematics and dynamics simulation, since it is open-source, simplistic, and provides functionalities designed for robotics. To simulate articulated bodies, we provide 3 different body-joint systems: kinematic joint system, dynamic joint system, and PhysX articulation. The kinematic joint system provides kinematic objects with parent-child relations, suitable for simulating very heavy ... objects that are not affected by small forces. Dynamic joint systems use PhysX joints to drive rigid bodies towards constraints, suitable for simulating complicated objects that do not require accurate control. PhysX articulation is a system specifically designed for robot simulation. It natively supports accurate force control, P-D control and inverse dynamics with the cost of relatively low speed. ... We annotate 3 types of motions: hinge, slider, and screw, where hinge indicates rotation around an axis (e.g. doors); slider indicates translation along an axis (e.g. drawers), and screw indicates a combined hinge and slider (e.g. bottle caps, swivel chairs). For hinge and slider joints, we annotate the motion limit (i.e. angles, lengths). For screw, we annotate the motion limits and whether the 2 degrees of freedom are coupled. Each joint has a parent and a child, and the collection of connected bodies and joints is called an articulation. We require the joints of an articulation to follow a tree structure with a single root, since most physical simulator handles tree-structured joint system well. ... SAPIEN Asset Loader Unified Robot Description For mat (URDF) is a common format for representing a physical model. For each object in the SAPIEN Asset, including PartNet-Mobility models and robot models, we provide an associated URDF file, which can be loaded in simulation. For accurate simulation of contact, we decompose meshes into convex parts [29, 19]. We randomize or manually set the physical properties, e.g. friction, damping, density, to appropriate ranges. For robot models, we also provide C++/Python APIs to create a robot piece by piece to avoid complications introduced by URDF.",
+    "position": 1
+   },
+   {
+    "url": "https://ieeexplore.ieee.org/document/9156706",
+    "title": "SAPIEN: A SimulAted Part-Based Interactive ENvironment",
+    "description": "Our work, SAPIEN, is a realistic and physics-rich simulated environment that hosts a large-scale set of articulated objects. SAPIEN enables various robotic vision and interaction tasks that require detailed part-level understanding.We evaluate",
+    "position": 2
+   },
+   {
+    "url": "https://arxiv.org/abs/2003.08515",
+    "title": "SAPIEN: A SimulAted Part-based Interactive ENvironment",
+    "description": "",
+    "position": 3
+   },
+   {
+    "url": "https://escholarship.org/uc/item/9p86p108",
+    "title": "Building a Simulation Platform for Embodied AI",
+    "description": "To this end, we create a large-scale articulated object dataset, PartNet-Mobility, and develop an accompanying simulator, SAPIEN, to support the simulation and rendering for articulated body manipulation environments. PartNet-Mobility and SAPIEN have",
+    "position": 4
+   },
+   {
+    "url": "https://sapien.ucsd.edu/assets/SAPIEN1_2.pdf",
+    "title": "SAPIEN 1.2",
+    "description": "### 1 Overview SAPIEN [8] is a realistic and physics-rich simulated environment, consisting of SAPIEN engine, SAPIEN renderer, and SAPIEN assets (PartNet-Mobility Dataset). SAPIEN engine, based on open-source PhysX physical engine, sup ports accurate simulation of rigid body and joint constraints for simulation of articulated objects. SAPIEN renderer supports both fast-frame-rate OpenGL rasterizer and more photorealistic ray tracing. SAPIEN assets, including the PartNet-Mobility dataset, which contain 14K movable parts over 2,346 3D ar ticulated models from 46 common indoor object categories, richly annotated with kinematic part motions and dynamic interactive attributes. The entire system enables various robotic vision and interaction tasks that require detailed part-level understanding. SAPIEN 1.2 has introduced several new features and improvements, to pro vide better supports for robotics manipulation. The highlights of this release 1 are listed as follows:",
+    "position": 5
+   },
+   {
+    "url": "https://github.com/haosulab/SAPIEN",
+    "title": "haosulab/SAPIEN",
+    "description": "interaction tasks that require detailed ... collaborative effort between researchers at UCSD, Stanford and SFU. The dataset is a continuation of ShapeNet and PartNet. > [!NOTE] > The primary way to access PartNet-Mobility is now via Huggingface.",
+    "position": 6
+   },
+   {
+    "url": "https://www.fbxiang.com/profile/publications",
+    "title": "Fanbo Xiang",
+    "description": "## General-Purpose Sim2Real Protocol for Learning Contact-Rich Manipulation With Marker-Based Visuotactile Sensors Weihang Chen, Jing Xu, Fanbo Xiang, Xiaodi Yuan, Hao Su, Rui Chen IEEE Transactions on Robotics (T-RO) 2024 PDF Website We build a general-purpose Sim2Real protocol for manipulation policy learning with marker-based visuotactile sensors. To improve the simulation fidelity, we employ an FEM-based physics simulator that can simulate the sensor deformation accurately and stably for arbitrary geometries. We further propose a novel tactile feature extraction network that directly processes the set of pixel coordinates of tactile sensor markers and a self-supervised pre-training strategy to improve the efficiency and generalizability of RL policies.",
+    "position": 7
+   },
+   {
+    "url": "https://huggingface.co/datasets/sapien-sim/PartNetMobility",
+    "title": "sapien-sim/PartNetMobility · Datasets at Hugging Face",
+    "description": "# PartNet-Mobility Dataset PartNet-Mobility dataset is a collection of 2K articulated objects with motion annotations and rendering material. The dataset powers research for generalizable computer vision and manipulation. The dataset is a continuation of ShapeNet and PartNet. The dataset is compatible with the SAPIEN simulator, a realistic and physics-rich simulated environment that hosts a large-scale set for articulated objects. SAPIEN enables various robotic vision and interaction tasks that require detailed part-level understanding. SAPIEN is a collaborative effort between researchers at UCSD, Stanford and SFU.",
+    "position": 8
+   }
+  ]
+ }
+}

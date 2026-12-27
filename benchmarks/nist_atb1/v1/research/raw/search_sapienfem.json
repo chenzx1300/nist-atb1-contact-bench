@@ -1,0 +1,55 @@
+{
+ "success": true,
+ "data": {
+  "web": [
+   {
+    "url": "https://sapien-sim.github.io/docs/user_guide/advanced/physx.html",
+    "title": "PhysX Components — sapien 3.0 documentation",
+    "description": "\n# PhysX Components [\\#](#physx-components)\n\nThis section discusses how to build and access rigid and articulated objects\nsimulated with the PhysX simulator. To make the building process of a rigid or\narticulated object simpler, SAPIEN provides builder classes actor_builder and articulation_builder wrapped around the low-level component API.\n\n## Rigid Body Hierarchy [\\#](#rigid-body-hierarchy)\n\nThere are 3 types of rigid components in SAPIEN `PhysxRigidStaticComponent` , `PhysxRigidDynamicComponent` , and `PhysxArticulationLinkComponent` .\n\nAll 3 types components shared the same base class `PhysxRigidBaseComponent` which implements the `attach` function that allows attaching collision shapes\nof type `PhysxCollisionShape` .\n\n`PhysxRigidDynamicComponent` and `PhysxArticulationLinkComponent` are both\naffected by forces, and they share the `PhysxRigidBodyComponent` base class,\nwhich provides functions related to mass properties, external forces, velocity,\ndamping, etc.\n\nThe class hierarchy is summarized in the figure below.\n\n## Rigid Static Component [\\#](#rigid-static-component)\n\n`PhysxRigidStaticComponent` describes a static object that never moves.\nSetting pose of a static component is expensive and should be avoided.\n\n## Rigid body Component [\\#](#rigid-body-component)\n\n`PhysxRigidBodyComponent` is used for bodies that are affected by forces,\nincluding rigid dynamic bodies and articulation links.",
+    "position": 1
+   },
+   {
+    "url": "https://nvidia-omniverse.github.io/PhysX/physx/latest/docs/DeformableBodyOverview.html",
+    "title": "Deformable Body Overview — PhysX SDK Documentation",
+    "description": "PhysX supports two types of deformables: deformable surfaces, such as cloth, metal sheets, and shells, and deformable volumes, such as\nsoft rubber and biological tissues. Both types are simulated using the Finite Element Method (FEM).\n\nGiven that TGS offers better convergence with a computational cost comparable to PGS, TGS is recommended for deformable body simulation.\n\nPhysX deformable bodies are currently only supported on GPU. The feature set is implemented in CUDA and requires a compatible GPU. If no compatible device is found, an error message is displayed.",
+    "position": 2
+   },
+   {
+    "url": "https://sapien-sim.github.io/docs/user_guide/advanced/entity.html",
+    "title": "Scene, Entity, Component, and System — sapien 3.0 documentation",
+    "description": "Formally, an `Entity` in SAPIEN has a 6-D `Pose` , i.e. position and\norientation, and a list of attached components. To give an entity specific\nfunctionalities, you need to attach components to it through `entity.add_component(...)` .\n\nA `PhysxRigidDynamicComponent` makes the entity a rigid body that interacts\nwith PhysX physical simulation. A `RenderbodyComponent` assigns the entity a\nvisual appearance so it can be rendered by a camera, which is another entity\nwith a `RenderCameraComponent` attached.\n\n## Component [\\#](#component)\n\nThe `Component` is the fundamental concept that gives SAPIEN entities their\nfunctionalities. Each component may have very different purposes, but they all\nimplement 2 functions `add_to_scene` and `remove_from_scene` .\n\nLet’s take a look at `PhysxRigidDynamicComponent` as an example. When an\nentity with this component is added to scene. The `add_to_scene` function is\ncalled. Which first queries the scene for a `PhysxSystem` , which contains a\nsimulation scene from PhysX.",
+    "position": 3
+   },
+   {
+    "url": "https://sapien-sim.github.io/docs/user_guide/getting_started/hello_world.html",
+    "title": "Hello World — sapien 3.0 documentation",
+    "description": "By default, SAPIEN uses [PhysX 5](https://nvidia-omniverse.github.io/PhysX/physx/5.3.0/index.html) to simulate\nrigid bodies. `scene.set_timestep` sets how many seconds the physical\nsimulator will advance when `scene.step` is called.\n\n## Add rigid bodies [\\#](#add-rigid-bodies)\n\nSo far, our scene is empty.",
+    "position": 4
+   },
+   {
+    "url": "https://github.com/haosulab/SAPIEN/issues/181",
+    "title": "Need suggestion to add support for soft material simulation · Issue #181 · haosulab/SAPIEN · GitHub",
+    "description": "Integrating soft body simulation with an existing simulator takes a lot more work than writing a simple demo example. The best approach is really to write a new simulator from scratch, but it takes too much time. And alternative approach we often take is to couple 2 simulators at the time-step level, which may be what you are more interested in. To couple your custom physical simulator with SAPIEN (or really any other simulator), you could follow these steps.\n   \n    1. initialize equivalent sets of geometries in both simulators (A and B)\n    2. Step simulator A, get new states (could be poses or forces) for geometries in simulator A, copy these states from A to B\n    3. Step simulator B, copy states from B to A.\n    4. Repeat  \n          This may take significant engineering efforts to make work. However, if you are only looking to use SAPIEN as a renderer (i.e. you want to switch the backend of SAPIEN from PhysX to your own simulator), you can simply create SAPIEN scene with the renderer system without PhysX system and directly control the render objects with your code.\n2. [zhoubin-me](https://github.com/zhoubin-me)",
+    "position": 5
+   },
+   {
+    "url": "https://whyhumanoid.com/simulators/sapien",
+    "title": "SAPIEN: capabilities, requirements and licence · whyhumanoid",
+    "description": "Simulation framework\n\n# SAPIEN\n\nHillbot · UCSD SU Lab · Sources reviewed 2026-12-15\n\nSAPIEN builds scenes from rigid actors and articulated links, with PhysX systems advancing physical state and a separate rendering system producing the view. Python programs set materials, drives and simulation steps. [[1]](#source-1) [[2]](#source-2)\n\n## What it is for\n\n**Its job:** A simulation framework on PhysX for articulated objects; ManiSkill runs on it.\n\n**Use it for:** Manipulation research with doors, drawers and other articulated objects.\n\n...\n\n## Capabilities\n\n* Articulations can be loaded from URDF or built from revolute, prismatic and fixed joints. Joint positions, velocities, friction and damping are accessible. [[2]](#source-2)\n* PhysX joint drives expose position and velocity targets, stiffness, damping and force limits. The documentation also demonstrates an external PID controller. [[3]](#source-3)",
+    "position": 6
+   },
+   {
+    "url": "https://github.com/haosulab/SAPIEN",
+    "title": "GitHub - haosulab/SAPIEN: SAPIEN Embodied AI Platform · GitHub",
+    "description": "+ Support for PhysX 5 GPU simulation. See [ManiSkill](https://github.com/haosulab/ManiSkill/) for how it is used to\n        build robot learning environments.\n\n2.2\n\n* Rename `VulkanRenderer` to `SapienRenderer` (VulkanRenderer is still an alias)\n* Support **ray tracing** in `SapienRenderer`\n* Deprecate `KuafuRenderer` , use the rt shader in `SapienRenderer` instead\n* **GPU-accelerated stereo depth sensor simulation**",
+    "position": 7
+   },
+   {
+    "url": "https://nvidia-omniverse.github.io/PhysX/physx/5.4.1/docs/GPURigidBodies.html",
+    "title": "GPU Simulation — physx 5.4.1 documentation",
+    "description": "# GPU Simulation [](#gpu-simulation)\n\n## Introduction [](#introduction)\n\nPhysX simulation can be configured to take advantage of CUDA capable GPUs under Linux or Windows.\nThis provides a performance benefit proportional to the arithmetic complexity of a scene.\nIt supports the entire rigid body feature-set including articulations, FEM-based soft\nbodies, and particle systems. The state of GPU-accelerated simulation can be modified and\nqueried using the same API as used to modify and query CPU simulation, or the direct GPU API when\nit is enabled.\n\n...\n\n## FEM Soft Bodies [](#fem-soft-bodies)\n\nPhysX’s Finite Element Method (FEM) [Soft Bodies](https://nvidia-omniverse.github.io/PhysX/physx/5.4.1/docs/SoftBodies.html#softbodies) feature is a sophisticated simulation technique designed to\nmodel the behavior of deformable materials. Unlike rigid bodies, which maintain their shape under force,\nsoft bodies can deform, making them ideal for simulating materials like rubber, cloth, and biological\ntissues.\n\nThe implementation uses two tetrahedral meshes: the simulation mesh and the collision mesh.\nThe simulation mesh approximates the body’s dynamics and is used for the internal physics calculations, while\nthe collision mesh accurately matches the body’s shape to ensure precise collision responses. Additionally,\na triangle mesh can be attaced to a soft body to follow its deformation for visual representation.\n\nPhysX’s FEM soft body simulation requires GPU acceleration, allowing for high-performance and scalable simulations.\nUsers can control various parameters, using soft body materials with specific properties like Young’s\nModulus and dynamic friction, which define the stiffness and interaction of the soft body with other objects.\n\nPhysX’s FEM soft body feature provides a powerful tool for creating realistic and interactive\nsimulations of deformable materials in various applications, from gaming and VFX to scientific visualization\nand robotics",
+    "position": 8
+   }
+  ]
+ }
+}

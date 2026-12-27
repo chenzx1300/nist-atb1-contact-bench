@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>决策汇报：把计算力学顶刊方法做成 Newton 的工业物理层</title>
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<script defer src="vendor/katex/katex.min.js"></script>
+<script defer src="vendor/katex/auto-render.min.js"
+        onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false});"></script>
+<style>
+  :root{
+    --ink:#0f172a; --muted:#64748b; --line:#e2e8f0; --bg:#ffffff;
+    --green:#76b900; --green-dark:#3f6212; --green-soft:#f2f9e8;
+    --blue:#1f6feb; --amber:#b45309; --red:#c0392b; --violet:#6d28d9;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0; color:var(--ink); background:var(--bg);
+    font-family:"Noto Serif CJK SC","Noto Serif SC","Source Han Serif SC","Songti SC",Georgia,serif;
+    font-size:17px; line-height:1.85; letter-spacing:.01em;}
+  .layout{display:flex; max-width:1280px; margin:0 auto;}
+  nav{position:sticky; top:0; align-self:flex-start; width:250px; flex:0 0 250px;
+    height:100vh; overflow-y:auto; padding:32px 18px 40px 28px; border-right:1px solid var(--line);
+    font-family:system-ui,"Noto Sans CJK SC",-apple-system,"Segoe UI",Roboto,sans-serif; font-size:13px;}
+  nav .brand{font-weight:700; font-size:14px; letter-spacing:.06em; color:var(--green-dark); margin-bottom:4px}
+  nav .brand span{color:var(--muted); font-weight:400; letter-spacing:0}
+  nav ol{list-style:none; margin:18px 0 0; padding:0}
+  nav ol li{margin:0 0 2px}
+  nav ol li a{display:block; padding:4px 8px; color:#334155; text-decoration:none; border-radius:6px; line-height:1.45}
+  nav ol li a:hover{background:var(--green-soft); color:var(--green-dark)}
+  main{flex:1; min-width:0; padding:56px 64px 120px; max-width:1000px}
+  header.hero{border-bottom:2px solid var(--ink); padding-bottom:28px; margin-bottom:44px}
+  .kicker{font-family:system-ui,sans-serif; font-size:12px; letter-spacing:.16em; text-transform:uppercase; color:var(--green-dark); margin-bottom:10px}
+  h1{font-size:38px; line-height:1.25; margin:0 0 14px; letter-spacing:-.01em}
+  .sub{font-size:18px; color:#334155; margin:0 0 18px; font-style:italic}
+  .meta{font-family:system-ui,sans-serif; font-size:12.5px; color:var(--muted); display:flex; flex-wrap:wrap; gap:8px 22px}
+  .meta b{color:#334155; font-weight:600}
+  h2{font-size:27px; margin:64px 0 10px; padding-top:10px; border-top:1px solid var(--line); letter-spacing:-.01em}
+  h2 .num{color:var(--green); font-family:system-ui,sans-serif; font-size:20px; margin-right:10px}
+  h3{font-size:20px; margin:38px 0 8px}
+  h4{font-size:16.5px; margin:26px 0 6px; font-family:system-ui,sans-serif}
+  p{margin:12px 0}
+  ul,ol{margin:10px 0; padding-left:26px}
+  li{margin:6px 0}
+  code{font-family:"JetBrains Mono","Fira Code",Consolas,monospace; font-size:.86em; background:#f1f5f9; padding:1px 5px; border-radius:4px}
+  pre{background:#0f172a; color:#e2e8f0; padding:16px 18px; border-radius:10px; overflow-x:auto; font-size:13px; line-height:1.6}
+  pre code{background:none; color:inherit; padding:0}
+  .lead{font-size:18.5px; color:#1e293b}
+  .figure{margin:28px 0; padding:16px; border:1px solid var(--line); border-radius:12px; background:#fcfdfe}
+  .figure img{display:block; width:100%; height:auto}
+  .figure figcaption{font-family:system-ui,sans-serif; font-size:13px; color:var(--muted); margin-top:12px; line-height:1.6}
+  .figure figcaption b{color:#334155}
+  table{width:100%; border-collapse:collapse; margin:20px 0; font-family:system-ui,sans-serif; font-size:13.5px}
+  th,td{border-bottom:1px solid var(--line); padding:9px 10px; text-align:left; vertical-align:top}
+  th{background:#f8fafc; font-weight:600; color:#334155; border-bottom:1px solid #cbd5e1}
+  tr:hover td{background:#fbfdff}
+  td.num,th.num{text-align:right; font-variant-numeric:tabular-nums}
+  .callout{border-left:4px solid var(--green); background:var(--green-soft); padding:14px 18px; border-radius:0 10px 10px 0; margin:22px 0; font-size:15.5px}
+  .callout .t{font-family:system-ui,sans-serif; font-weight:700; font-size:13px; letter-spacing:.04em; color:var(--green-dark); text-transform:uppercase; margin-bottom:4px}
+  .callout.warn{border-color:var(--amber); background:#fffbeb}
+  .callout.warn .t{color:var(--amber)}
+  .callout.blue{border-color:var(--blue); background:#eff6ff}
+  .callout.blue .t{color:#1e40af}
+  .callout.red{border-color:var(--red); background:#fef2f2}
+  .callout.red .t{color:var(--red)}
+  .kv{font-family:system-ui,sans-serif; font-size:14px}
+  .tag{display:inline-block; font-family:system-ui,sans-serif; font-size:11px; padding:1px 8px; border-radius:999px; background:#ecfccb; color:#3f6212; margin-left:6px; vertical-align:middle}
+  .tag.exp{background:#fef3c7; color:#78350f}
+  .tag.cpu{background:#e0f2fe; color:#075985}
+  .tag.no{background:#fee2e2; color:#991b1b}
+  .formula-note{font-family:system-ui,sans-serif; font-size:13.5px; color:var(--muted); margin:-4px 0 16px}
+  .two-col{display:grid; grid-template-columns:1fr 1fr; gap:22px}
+  @media (max-width:1080px){ nav{display:none} main{padding:36px 26px 90px} .two-col{grid-template-columns:1fr} h1{font-size:30px} }
+  .katex-display{margin:18px 0 !important; overflow-x:auto; overflow-y:hidden}
+  .small{font-size:14px; color:var(--muted)}
+  .footer{margin-top:70px; padding-top:22px; border-top:1px solid var(--line); font-family:system-ui,sans-serif; font-size:12.5px; color:var(--muted)}
+  .decision{border:2px solid var(--ink); border-radius:14px; padding:22px 26px; margin:30px 0; background:#fff}
+  .decision h3{margin-top:0}
+  .big{font-size:20px; font-weight:700}
+</style>
+</head>
+<body>
+<div class="layout">
+
+<nav>
+  <div class="brand">SIM2REAL <span>/ decision</span></div>
+  <ol>
+    <li><a href="#s0">摘要与决策请求</a></li>
+    <li><a href="#s1">1　为什么做</a></li>
+    <li><a href="#s2">2　现状诊断与实测证据</a></li>
+    <li><a href="#s3">3　第一性原理</a></li>
+    <li><a href="#s3-0">3.0　三个生活场景</a></li>
+    <li><a href="#s3-1">3.1　接触：三句话</a></li>
+    <li><a href="#s3-2">3.2　几何投影：XPBD/VBD</a></li>
+    <li><a href="#s3-3">3.3　IPC barrier 与滞后摩擦</a></li>
+    <li><a href="#s3-4">3.4　颗粒：DP + μ(I)</a></li>
+    <li><a href="#s3-5">3.5　金属：J2 与相场</a></li>
+    <li><a href="#s3-6">3.6　降阶：POD / ECM</a></li>
+    <li><a href="#s3-7">3.7　耦合：ADMM</a></li>
+    <li><a href="#s3-8">3.8　一张翻译表</a></li>
+    <li><a href="#s3-9">3.9　校准</a></li>
+    <li><a href="#s4">4　可行性判定</a></li>
+    <li><a href="#s5">5　投入</a></li>
+    <li><a href="#s6">6　产出与收益</a></li>
+    <li><a href="#s7">7　目标、指标与迭代</a></li>
+    <li><a href="#s8">8　路线对比与推荐</a></li>
+    <li><a href="#s9">9　风险登记册</a></li>
+    <li><a href="#refs">参考与证据文件</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<header class="hero">
+  <div class="kicker">DECISION BRIEF · 2026-12-12</div>
+  <h1>把计算力学顶刊方法做成<br>Newton 的工业物理层</h1>
+  <p class="sub">为什么做、能拿到什么、要投多少、技术上为什么可行</p>
+  <div class="meta">
+    <span><b>对象</b>　博士生课题 / 工业 sim2real 方向</span>
+    <span><b>依据</b>　六族顶刊调研 + 本机实测</span>
+    <span><b>状态</b>　决策门（未开工）</span>
+  </div>
+</header>
+
+<h2 id="s0"><span class="num">00</span>摘要与决策请求</h2>
+
+<p class="lead">一句话：<b>不新造引擎，给 Newton 补四个可插拔的物理层</b>——接触界面、材料闭合、降阶后端、参数校准——用计算力学顶刊里已经成熟、部分已开源的方法填补 GPU 机器人引擎与工业精度之间的差距。</p>
+
+<table>
+  <tr><th style="width:22%">决策要素</th><th>结论</th></tr>
+  <tr><td><b>为什么值得做</b></td><td>工业 sim2real 的瓶颈已从“视觉/运动规划”转到“接触力与材料”；现有引擎的接触参数不是物理量（实测刚度上限 26 kN/m、目标 5 kN/m 时误差 &gt;200%），且没有塑性、黏聚、降阶。顶刊方法成熟、IPC 等已 MIT 开源，移植窗口正好。</td></tr>
+  <tr><td><b>做完得到什么</b></td><td>4 个开源模块（barrier 接触 / 黏聚 μ(I) / J2 / ECM 降阶）+ 3–4 篇论文（CMAME、IJNME、ICRA 级）+ 一套工业验证协议（轴孔、料仓、回弹）。</td></tr>
+  <tr><td><b>北极星指标</b></td><td><b>工业接触任务的 sim2real 力签名误差</b>：0.05 mm 间隙轴孔装配的力轨迹 RMSE ≤10% 峰值力，真机成功率 ≥90%，sim2real 掉点 ≤5 pp。</td></tr>
+  <tr><td><b>最终形态</b></td><td><b>Newton Industrial Physics Layer v1.0</b>：4 个可安装包（contact / material / rom / bench）+ 统一 API + 3 套基准 + 指标仪表盘；外部团队一条命令复现论文数字。</td></tr>
+  <tr><td><b>投入</b></td><td>pilot 8–10 人周（路线 A + C1 并行，6–8 周日历）；完整框架 45–55 人周（24 个月）；单卡 4090/A100 即可起步。</td></tr>
+  <tr><td><b>收益</b></td><td>保守估计：单条产线调试 6→3 周、标定 5→1 天、装配力 RMSE −50%；按 4 条线/年、¥40k/周测算约 ¥1.2M/年（假设见 §6，非实测）。</td></tr>
+  <tr><td><b>可行性</b></td><td>四层都有明确数学形式与最小验证实验；两层（barrier、黏聚 DP）可在 2 周内出可对比结果。真正的难点是 HHR 接触降阶与 pre-sliding，属于自研 novelty，不是拦路虎。</td></tr>
+  <tr><td><b>建议</b></td><td>走“接触优先”路线 A，同时并行 C1（黏聚 μ(I)）；第 4 周设 G1 决策门。</td></tr>
+</table>
+
+<div class="callout blue">
+  <div class="t">本文的证据等级</div>
+  <p style="margin:6px 0">所有<b>数字</b>分三类标注：<b>实测</b>（本机 MuJoCo/Warp 跑出）、<b>文献</b>（论文/仓库核实）、<b>估算</b>（写明假设）。没有第四类。图片中标注 “illustrative” 的曲线是示意，不是测量值。</p>
+</div>
+
+<h2 id="s1"><span class="num">01</span>为什么做：问题不在算法，而在物理</h2>
+
+<h3>1.1 工业 sim2real 的瓶颈已经转移</h3>
+<p>过去五年，视觉与运动规划的 sim2real gap 被大幅压缩：域随机化、真实感渲染、大规模并行 RL 让“看见并抓住”基本可用。PACE（arXiv:2609.07534）在四个接触富装配任务上报告真机成功率 93.3%、sim2real 掉点仅 2.7 个百分点——<b>这说明感知层的 gap 不再是主要矛盾</b>。</p>
+<p>真正的差距出现在<b>力</b>上：插入、压装、拧紧、过盈配合、粉体输送、冲压回弹。这些任务的成败由接触力曲线、材料屈服、颗粒摩擦决定，而当前 GPU 引擎在这些量上要么参数非物理，要么根本没有对应本构。</p>
+
+<h3>1.2 四个结构性缺口</h3>
+<table>
+  <tr><th style="width:16%">缺口</th><th style="width:34%">现状</th><th>工业后果</th></tr>
+  <tr><td><b>接触界面</b></td><td>MuJoCo 点接触 + 软约束；XPBD/VBD 几何投影；MPM 用 SDF 点碰撞</td><td>接触斑离散、压力随网格跳变；倒角/薄壁/公差件力签名失真</td></tr>
+  <tr><td><b>接触刚度</b></td><td><code>solref</code> 是时间常数不是刚度；受 <code>solimp</code> 阻抗律限制</td><td>实测上限 ≈26 kN/m；金属件需要 10²–10³ kN/m，硬接触压不进去</td></tr>
+  <tr><td><b>材料闭合</b></td><td>MPM 只有 Drucker–Prager 类屈服，无黏聚/含水率/形状；无金属塑性、损伤、相场</td><td>粉体堆积角系统性偏低；冲压/压装/回弹无法算</td></tr>
+  <tr><td><b>速度与标定</b></td><td>无 ROM 后端；全阶求解；参数靠手调</td><td>RL/MPC 无法在毫秒级 rollout；每换一种料要重新调参数天</td></tr>
+</table>
+
+<h3>1.3 为什么是现在</h3>
+<ul>
+  <li><b>引擎侧</b>：Newton 1.10 已把 MuJoCo / VBD / MPM / Kamino 统一到同一套 Model–State–SolverBase，且有 <code>SolverCoupledADMM</code> 与官方 MuJoCo+VBD / MuJoCo+MPM 例子——插槽已经存在，缺的是“更好的物理”。</li>
+  <li><b>方法侧</b>：IPC（ACM TOG 2020）的 barrier + lagged 摩擦势有 MIT 工具箱与 <code>pip install ipctk</code>；黏聚 DP + μ(I) 有 GMD 2025 的完整公式与开源实现；J2 返回映射是教科书内容；ECM 超降阶有 2017/2023 的成熟公式。移植不再是“从零推导”。</li>
+  <li><b>学术侧</b>：这批方法分散在 CMAME/IJNME/计算力学，<b>还没有人把它们统一成 GPU 机器人引擎的公共接口并在工业任务上做力签名验证</b>。这是可发表的空白，而不是红海。</li>
+</ul>
+
+<div class="callout">
+  <div class="t">核心判断</div>
+  <p style="margin:6px 0">这不是“再写一个物理引擎”的项目，而是<b>给现有引擎补物理层</b>的项目。工作量因此从“人年”降到“人周”，风险从“能不能跑”降到“精度够不够”。</p>
+</div>
+
+<h2 id="s2"><span class="num">02</span>现状诊断与实测证据</h2>
+
+<h3>2.1 本机实测：接触刚度不是物理量</h3>
+<p>在 dt = 1 ms、默认 <code>solimp</code>、等效质量 0.333 kg 的单自由度探针上，扫描 <code>solref</code> 的时间常数 τ，测静态刚度 <span class="kv">K<sub>eff</sub> = ΔF/Δx</span>：</p>
+
+<div class="figure">
+  <img src="figures/rep_contact.svg" alt="penalty vs barrier, and measured stiffness saturation">
+  <figcaption><b>图 1</b>（a）罚函数在 g=0 处力有限，barrier 在 g→0 时发散，因此 barrier 不需要“接触刚度”这个非物理参数。（b）实测：τ 从 2 ms 调到 50 ms，K<sub>eff</sub> 只从 25.9 降到 5.38 kN/m；50 kN/m 目标在该 dt 下<b>不可达</b>。</figcaption>
+</div>
+
+<p>同一组参数下，用解析映射（k = m/τ²）去命中 5 kN/m 目标，实测得到 17.3 kN/m，误差 <b>+246%</b>；用探针二分标定后误差降到 <b>0.0%</b>。结论：</p>
+<ul>
+  <li><code>solref</code> 必须被当作<b>标定目标</b>，不能当物理输入；</li>
+  <li>要更硬的接触，只能减小 dt 或提高阻抗上限，<b>加迭代次数没用</b>（迭代只消残差，不改静止穿透）；</li>
+  <li>这就是“校准层”必须存在的直接理由，也是把 barrier 作为首选的直接理由——barrier 的 κ 只影响条件数，不影响解。</li>
+</ul>
+
+<h3>2.2 本机实测：求解器迭代与穿透下限</h3>
+<p>4 层箱体堆叠（MuJoCo CPU，dt = 2 ms，elliptic cone，impratio = 10，600 步）：</p>
+<table>
+  <tr><th>求解器 / 迭代上限</th><th class="num">平均迭代</th><th class="num">收敛后穿透</th><th>解读</th></tr>
+  <tr><td>PGS / 5</td><td class="num">4.1</td><td class="num">2.02 mm</td><td>未收敛</td></tr>
+  <tr><td>PGS / 20</td><td class="num">16.2</td><td class="num">0.39 mm</td><td>接近下限</td></tr>
+  <tr><td>PGS / 100</td><td class="num">44.3</td><td class="num">0.48 mm</td><td>已收敛，仍 0.48 mm</td></tr>
+  <tr><td>CG</td><td class="num">2.6</td><td class="num">0.48 mm</td><td>同一下限</td></tr>
+  <tr><td>Newton</td><td class="num">0.7（max 2）</td><td class="num">0.48 mm</td><td>同一下限</td></tr>
+</table>
+<p><b>关键</b>：三种求解器收敛后穿透都停在 0.48 mm——下限由 <code>solref/solimp</code> 的软约束刚度决定，与迭代次数无关。这直接证明“调迭代”解决不了工业硬接触问题，必须换接触模型（barrier/mortar）。</p>
+
+<h3>2.3 源码级能力边界（不是猜测，是代码里没有）</h3>
+<ul>
+  <li><code>implicit_mpm/rasterized_collisions.py</code> 只有 <code>material_friction</code>、<code>collider_friction</code>、<code>solve_coulomb_isotropic</code>、<code>adhesion</code>；检索 <code>cohesion|Drucker|yield</code> 无本构级实现。</li>
+  <li><code>mujoco_warp/_src/types.py</code> 的 <code>SolverType</code> 只有 <code>CG</code>、<code>NEWTON</code>，注释 <code># unsupported: PGS</code>。</li>
+  <li>仓库中没有任何 ROM / reduced-order 后端；没有金属塑性、损伤、相场材料。</li>
+</ul>
+
+<div class="callout warn">
+  <div class="t">诊断结论</div>
+  <p style="margin:6px 0">缺口是<b>结构性的</b>（模型层缺失），不是调参能补的。因此投入应该花在“补层”，而不是“调 solver”。</p>
+</div>

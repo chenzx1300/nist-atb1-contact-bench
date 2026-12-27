@@ -1,0 +1,203 @@
+benchmark: nist_atb1
+version: v1
+status: draft            # draft -> frozen (after G0); never edit after frozen, append amendments
+frozen_at: null
+owner: sim2real
+source:
+  parts_standard: NIST Assembly Task Board 1 (ATB1)
+  clearance_standard: ISO 286
+  simulation_reference: "Factory (RSS 2022), arXiv:2205.03532"
+  sim2real_reference: "IndustReal (RSS 2023), arXiv:2305.17110"
+  assets_mirror: "https://github.com/ManipulationNet/mnet_client (CAD mirror)"
+  license_note: "IndustReal code is NVIDIA non-commercial; reuse protocol/criteria only."
+
+# ---- parts and clearances (literature values from Factory Table III) ----
+parts:
+  - id: peg_4mm
+    nominal_diameter_mm: 4.000
+    hole_diameter_mm: 4.104          # tight end of ISO 286 band
+    diametral_clearance_mm: 0.104
+    length_mm: 10.0
+    material: steel_304
+  - id: peg_8mm
+    nominal_diameter_mm: 8.000
+    hole_diameter_mm: 8.105
+    diametral_clearance_mm: 0.105
+    length_mm: 16.0
+    material: steel_304
+  - id: dsub_9pin
+    nominal_diameter_mm: null
+    diametral_clearance_mm: 0.0      # zero clearance at insertion start (Factory note)
+    material: steel_304
+  - id: gear_4part
+    diametral_clearance_mm: 0.206    # 12 mm peg band, gear shaft fit
+    material: steel_304
+  - id: nut_m8
+    nominal_diameter_mm: 8.0
+    pitch_mm: 1.25
+    material: steel_304
+
+# ---- cases actually run in v1 ----
+cases:
+  - id: peg4_center
+    part: peg_4mm
+    lateral_offsets_mm: [0.0, 0.02, 0.05]   # 0, ~0.2x, ~0.5x clearance
+    tilt_deg: [0.0, 1.0]
+    speed_mm_s: [2.0, 5.0, 10.0]
+    duration_s: 3.0
+  - id: peg8_center
+    part: peg_8mm
+    lateral_offsets_mm: [0.0, 0.025, 0.05]
+    tilt_deg: [0.0, 1.0]
+    speed_mm_s: [2.0, 5.0]
+    duration_s: 4.0
+  - id: dsub_center
+    part: dsub_9pin
+    lateral_offsets_mm: [0.0, 0.02]
+    tilt_deg: [0.0]
+    speed_mm_s: [2.0]
+    duration_s: 4.0
+  - id: gear_on_shaft
+    part: gear_4part
+    lateral_offsets_mm: [0.0, 0.05]
+    tilt_deg: [0.0, 1.0]
+    speed_mm_s: [2.0, 5.0]
+    duration_s: 4.0
+  - id: nut_m8_thread
+    part: nut_m8
+    lateral_offsets_mm: [0.0]
+    tilt_deg: [0.0]
+    speed_mm_s: [2.0]
+    duration_s: 5.0
+
+# ---- controllers ----
+controllers:
+  L1_scripted:
+    type: cartesian_impedance
+    kp_n_m: 500
+    kd_ns_m: 20
+    search: spiral
+    search_radius_mm: 0.3
+  L2_policy:
+    algo: PPO
+    obs: [joint_pos, joint_vel, tcp_pose, tcp_vel]
+    control_hz: 20
+    train_seeds: [0, 1, 2]
+    eval_seeds: [100, 101, 102, 103, 104]
+
+# ---- success / failure definitions ----
+success:
+  official:                     # IndustReal Table IV; use for comparability only
+    height_error_mm: 3.0
+    keypoint_error_mm: 100.0
+  strict:                       # primary metric for solver claims
+    height_error_mm: 0.5
+    lateral_error_mm: 0.5
+    tilt_deg: 2.0
+    max_time_s: 5.0
+    max_force_spike_ratio: 1.5  # vs steady-state insertion force
+  engagement:
+    min_insertion_depth_mm: 1.0
+  jam:
+    force_n: 5.0
+    progress_mm: 0.05
+    window_s: 0.5
+
+# ---- metrics ----
+metrics:
+  solver:
+    - id: force_rmse
+      definition: "RMSE(F_sim - F_exp)/F_peak over insertion window"
+      target: 0.10
+    - id: peak_force_error
+      definition: "|F_peak_sim - F_peak_exp|/F_peak_exp"
+      target: 0.15
+    - id: penetration_100n_um
+      definition: "max(-contact.dist) at 100 N axial load"
+      target_um: 50
+    - id: jam_rate
+      definition: "fraction of episodes meeting jam criterion"
+      target_rel_reduction: 0.50
+    - id: step_time_ratio
+      definition: "t_step(B2)/t_step(B0)"
+      target: 1.20
+  task:
+    - id: official_success_rate
+      target: "not worse than B0"
+    - id: strict_success_rate
+      target_delta_pp: [10, 25]
+    - id: sim2real_gap_pp
+      target_max: 5.0
+    - id: force_curve_pearson_r
+      target_min: 0.90
+    - id: time_to_insert_s
+      target_ratio: 1.10
+
+# ---- sampling and statistics ----
+sampling:
+  sim:
+    seeds: [0, 1, 2, 3, 4]
+    episodes_per_seed: 1000
+  real:
+    trials_per_condition: 100
+    paired_initial_poses: true
+  ci: wilson95
+  alpha: 0.05
+
+# ---- baselines ----
+baselines:
+  - id: B0
+    contact: "MuJoCo soft constraint (PGS, CPU)"
+    role: current
+  - id: B1
+    contact: "barrier (IPC-style), uncalibrated"
+  - id: B2
+    contact: "barrier + probe calibration"
+    role: primary candidate
+  - id: B3
+    contact: "B2 + pre-sliding friction"
+    role: optional
+
+# ---- runtime paths to be decided at G0 ----
+runtime:
+  R1_newton_native:
+    description: "Newton VBD/XPBD + barrier for whole scene"
+    status: to_spike
+  R2_admm:
+    description: "MuJoCo robot + ADMM-coupled VBD/particle barrier for part/fixture"
+    status: to_spike
+  R3_force_injection:
+    description: "external barrier forces into MuJoCo (approximate)"
+    status: fallback
+  R4_sapien:
+    description: "SAPIEN/PhysX plugin"
+    status: rejected
+
+# ---- video evidence ----
+render:
+  engine: mujoco
+  gl: egl                     # CPU/EGL works on this box; GPU optional
+  resolution: [1280, 720]     # draft; final [1920, 1080]
+  fps: 30                     # draft; final 60
+  cameras: [side_macro, top, wrist]
+  clip_s: 10
+  slowmo_contact: 4
+  overlays: [solver, contact, case, offset_mm, speed_mm_s, time_s,
+             penetration_um, contact_points, force_arrow, mini_force_plot]
+  configs:
+    - {id: V0, solver: PGS,    contact: soft}
+    - {id: V1, solver: CG,     contact: soft}
+    - {id: V2, solver: NEWTON, contact: soft}
+    - {id: V3, solver: best,   contact: barrier_calibrated}
+  min_clips:
+    - {case: peg4_center, offset_mm: 0.05, pair: [V0, V3]}
+    - {case: peg4_center, offset_mm: 0.10, pair: [V0, V3]}
+    - {case: dsub_center, offset_mm: 0.0,  pair: [V0, V3]}
+    - {case: jam_example,  offset_mm: 0.10, pair: [V0, V3]}
+
+# ---- frozen artefacts ----
+artifacts:
+  scene_dir: benchmarks/nist_atb1/v1/sim
+  results_dir: benchmarks/nist_atb1/v1/results
+  videos_dir: benchmarks/nist_atb1/v1/videos
+  spec_hash: null

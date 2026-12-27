@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 360" font-family="DejaVu Sans, Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="a4" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+      <path d="M0,0 L10,4 L0,8 z" fill="#64748b"/>
+    </marker>
+  </defs>
+  <rect width="960" height="360" fill="#ffffff"/>
+  <text x="30" y="36" font-size="15" font-weight="bold" fill="#0f172a">Four ways to discretize the same physics</text>
+  <text x="30" y="57" font-size="11" fill="#64748b">the choice of unknown (force, impulse, position, energy) defines the solver family</text>
+
+  <!-- root -->
+  <rect x="390" y="76" width="180" height="40" rx="8" fill="#0f172a"/>
+  <text x="480" y="101" text-anchor="middle" font-size="12" fill="#ffffff">continuous dynamics</text>
+
+  <line x1="480" y1="116" x2="480" y2="130" stroke="#64748b" stroke-width="1.5"/>
+  <line x1="140" y1="130" x2="820" y2="130" stroke="#64748b" stroke-width="1.5"/>
+  <g stroke="#64748b" stroke-width="1.5">
+    <line x1="140" y1="130" x2="140" y2="150" marker-end="url(#a4)"/>
+    <line x1="370" y1="130" x2="370" y2="150" marker-end="url(#a4)"/>
+    <line x1="590" y1="130" x2="590" y2="150" marker-end="url(#a4)"/>
+    <line x1="820" y1="130" x2="820" y2="150" marker-end="url(#a4)"/>
+  </g>
+
+  <!-- family 1 -->
+  <rect x="45" y="152" width="190" height="46" rx="8" fill="#e0f2fe" stroke="#7dd3fc"/>
+  <text x="140" y="171" text-anchor="middle" font-size="12" fill="#075985">penalty / spring-damper</text>
+  <text x="140" y="188" text-anchor="middle" font-size="10" fill="#0369a1">force from violation</text>
+  <text x="140" y="222" text-anchor="middle" font-size="11" fill="#334155">SemiImplicit</text>
+  <text x="140" y="242" text-anchor="middle" font-size="10" fill="#64748b">stable only for small dt</text>
+
+  <!-- family 2 -->
+  <rect x="275" y="152" width="190" height="46" rx="8" fill="#ecfccb" stroke="#a3e635"/>
+  <text x="370" y="171" text-anchor="middle" font-size="12" fill="#365314">constraint impulses (LCP/NCP)</text>
+  <text x="370" y="188" text-anchor="middle" font-size="10" fill="#4d7c0f">force from complementarity</text>
+  <text x="370" y="222" text-anchor="middle" font-size="11" fill="#334155">MuJoCo &#183; Kamino &#183; Steel</text>
+  <text x="370" y="242" text-anchor="middle" font-size="10" fill="#64748b">Gauss-Seidel / CG / Newton / ADMM</text>
+
+  <!-- family 3 -->
+  <rect x="495" y="152" width="190" height="46" rx="8" fill="#fef3c7" stroke="#fcd34d"/>
+  <text x="590" y="171" text-anchor="middle" font-size="12" fill="#78350f">position projection (PBD)</text>
+  <text x="590" y="188" text-anchor="middle" font-size="10" fill="#92400e">position from geometry error</text>
+  <text x="590" y="222" text-anchor="middle" font-size="11" fill="#334155">XPBD</text>
+  <text x="590" y="242" text-anchor="middle" font-size="10" fill="#64748b">stiffness from compliance</text>
+
+  <!-- family 4 -->
+  <rect x="725" y="152" width="190" height="46" rx="8" fill="#f3e8ff" stroke="#d8b4fe"/>
+  <text x="820" y="171" text-anchor="middle" font-size="12" fill="#581c87">implicit energy minimization</text>
+  <text x="820" y="188" text-anchor="middle" font-size="10" fill="#6b21a8">position from optimality</text>
+  <text x="820" y="222" text-anchor="middle" font-size="11" fill="#334155">VBD &#183; Style3D &#183; MPM</text>
+  <text x="820" y="242" text-anchor="middle" font-size="10" fill="#64748b">Newton blocks / projective dynamics</text>
+
+  <!-- bottom -->
+  <rect x="45" y="280" width="870" height="52" rx="9" fill="#f8fafc" stroke="#e2e8f0"/>
+  <text x="480" y="302" text-anchor="middle" font-size="11" fill="#334155">all four must return the same answer in the limit h &#8594; 0 and iterations &#8594; &#8734;;</text>
+  <text x="480" y="320" text-anchor="middle" font-size="11" fill="#334155">they differ in what is exact at finite resolution, and in what can be differentiated</text>
+</svg>

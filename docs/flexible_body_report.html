@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>柔性体装配（密封条/线束）：评测集扫描 + Newton / MuJoCo 实测探针</title>
+<style>
+body{margin:0;background:#0e1217;color:#e6ecf3;font:16px/1.8 -apple-system,"Noto Sans CJK SC","PingFang SC",sans-serif}
+.wrap{max-width:1040px;margin:0 auto;padding:34px 20px 90px}
+h1{font-size:25px;margin:0 0 4px} h2{font-size:20px;margin:34px 0 8px;color:#9fcbff;border-left:4px solid #3d7eea;padding-left:10px}
+.sub{color:#8a97a6;font-size:13.5px}
+.card{background:#161b22;border:1px solid #26303c;border-radius:12px;padding:14px 16px;margin:12px 0}
+table{width:100%;border-collapse:collapse;font-size:13.5px;margin:6px 0}
+td,th{border-bottom:1px solid #25303c;padding:6px 6px;text-align:left;vertical-align:top}
+th{color:#8a97a6;font-weight:600}
+.ok{color:#58d18a}.warn{color:#f0b34a}.bad{color:#f2706e}.mute{color:#8a97a6}
+code{background:#1d2530;padding:1px 6px;border-radius:5px;font-size:13px;color:#ffd9a0}
+.figure{background:#12171d;border:1px solid #222c37;border-radius:10px;padding:10px;margin:10px 0}
+.figcap{color:#8a97a6;font-size:12.5px;padding-top:4px}
+a{color:#7fb5ff}
+ul{margin:6px 0 6px 20px;padding:0} li{margin:4px 0}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;background:#223348;color:#9fcbff;margin-right:6px}
+</style></head><body><div class="wrap">
+<h1>柔性体装配（车门密封条 / 线束）：评测集扫描 + Newton / MuJoCo 实测探针</h1>
+<div class="sub">2026-12-26 · 扫描报告 <code>research/SOFT_BENCH_SWEEP.md</code> · 探针记录 <code>research/FLEX_PROBE_NEWTON.md</code></div>
+
+<h2>一、有没有现成的柔性体装配评测集？——几乎没有</h2>
+<div class="card"><b>答案：weatherstrip / EPDM 密封条 / grommet 压装的开源评测集或任务包 = 0 个。</b>检索只命中工业论文（SAE 密封条仿真、EPDM 粘弹表征、TU/e 硕士论文《Robotic Assembly of Weatherstrips》）。汽车厂 / 材料厂没有发任何 open benchmark。</div>
+<table>
+<tr><th>候选</th><th>是什么</th><th>许可</th><th>测力</th><th>真机</th><th>CPU 可跑</th><th>判断</th></tr>
+<tr><td>WireCraft（CoRL 2026）</td><td>DLO 线缆 + 连接器插入 / 卡扣 / 走槽，96 环境，FEM 线缆</td><td class="warn">待确认</td><td class="ok">有腕部 F/T demo</td><td class="ok">UR5 轨迹</td><td class="bad">Isaac+RTX</td><td>主题最贴，但本机跑不了；可抄任务与评分口径</td></tr>
+<tr><td>gasket-assembly（CASE 2024，Berkeley）</td><td class="ok">柔性垫圈压入直线/梯形槽（真机 UR5）</td><td class="ok">Apache-2.0</td><td class="bad">无</td><td class="ok">真机数据 + CAD</td><td class="mute">无仿真</td><td>与密封条<b>同构的真实任务</b>：可借它的几何与 4 档成功率评分</td></tr>
+<tr><td>MuJoCo <code>model/flex/rj45.xml</code>、<code>usbc.xml</code>、<code>osfp.xml</code></td><td class="ok">官方柔性卡扣插拔模型（latch 可变形）</td><td class="ok">Apache-2.0</td><td class="ok">可读接触力</td><td class="bad">无</td><td class="ok"><b>已实测：0.1 ms/步</b></td><td class="ok"><b>本机第一顺位起点</b></td></tr>
+<tr><td>Newton <code>contacts_rj45_plug</code></td><td>同拓扑的 VBD 版（Rod 线缆 + 可变形 latch）</td><td class="ok">Apache-2.0</td><td class="warn">接触力可读</td><td class="bad">无</td><td class="warn">可（CPU 慢）</td><td>Newton 侧的同一场景对照</td></tr>
+<tr><td>DLO-Lab（ICML 2026）</td><td>Genesis 上 8 个线缆任务（绕柱、打结…）</td><td class="ok">Apache-2.0</td><td class="bad">无</td><td class="bad">无</td><td class="bad">GPU</td><td>无插接，不适合</td></tr>
+<tr><td>SoftGym / DaXBench / GarmentLab</td><td>布料 / 流体 / 服装</td><td>各异</td><td class="bad">无</td><td class="mute">—</td><td class="bad">GPU</td><td>不是装配，不可用</td></tr>
+<tr><td>poisson-labs/cable-insertion</td><td>MuJoCo 4 段铰接缆 + 端子插入，成功阈值 2 cm</td><td class="ok">MIT</td><td class="bad">否</td><td class="bad">否</td><td class="ok">可</td><td>玩具级，只当起点</td></tr>
+<tr><td>AIC cable-insertion（Intrinsic 挑战赛）</td><td>真实工作单元线缆插接数据</td><td class="ok">样本 apache-2.0</td><td class="mute">未核</td><td class="ok">真机</td><td class="mute">数据</td><td>真机锚点引用用</td></tr>
+<tr><td>SAPIEN 3</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td class="bad">无柔性体（排除）</td></tr>
+</table>
+
+<h2>二、本机实测探针（三条，带数）</h2>
+
+<h3>探针 1：MuJoCo 4.1 自带「柔性体 IPC barrier 接触」，本机 CPU 能用</h3>
+<div class="card">读了 venv 里 mujoco 4.1.0 自带文档 <code>doc/skills/deformables/SKILL.md</code>：
+<ul>
+<li><b>官方有 2D IPC</b>：<code>&lt;flag ipc="enable"/&gt;</code>（要 <code>integrator="discrete"</code> + <code>solver="Newton"/"CG"</code>），文档原话「Experimental barrier 2D contact」——这就是柔体上的 barrier 接触，4.1 已装。</li>
+<li>我们把 <code>model/flex/rj45.xml</code> + 5 个 obj 拉下来，去掉 mujoco main 专属的 <code>&lt;flex&gt;&lt;contact ipc="true"/&gt;</code> 默认块后，在 4.1 里加载成功：<b>4 个 flex、224 个顶点、52 DOF、0.1 ms/步</b>；加 <code>&lt;flag ipc="enable"/&gt;</code> 后 0.2 ms/步（静置状态 ncon=0，还没驱动插入）。</li>
+</ul>
+→ <b>柔性体的「硬接触」在 MuJoCo 里已经有入口，不一定要换 Newton。</b>（但注意文档写的是「2D IPC」——薄壳/布类；rj45 的 clip 是 2D flex，密封条按 1D 杆或 2D 壳建模才吃得到。）</div>
+
+<h3>探针 2：Newton 在 CPU 上能跑，但慢</h3>
+<div class="card">
+<ul>
+<li><code>python -m newton.examples softbody_hanging --viewer null --test --device cpu</code> 跑通。</li>
+<li>挑 Newton 自带的 <code>example_vbd_soft_rigid_contact</code>（6 个布兜各装一个刚体，VBD）headless 跑：<b>60 帧 72–80 s ≈ 1.2 s/帧</b>，473–549 个软接触，6 个刚体都稳在布兜里。CPU 只适合小场景 / 短验证。</li>
+</ul></div>
+
+<h3>探针 3（关键否定结果）：Newton 的「刚–柔 log barrier」在 µm 尺度等于普通软接触</h3>
+<div class="figure">
+<svg viewBox="0 0 920 240" width="100%" style="max-width:920px">
+<line x1="70" y1="190" x2="880" y2="190" stroke="#3a4756"/>
+<line x1="70" y1="20" x2="70" y2="190" stroke="#3a4756"/>
+<text x="80" y="34" fill="#8a97a6" font-size="12">接触力 |dE/dd| (N，k=1e5)</text>
+<text x="470" y="228" fill="#8a97a6" font-size="12" text-anchor="middle">穿透深度 (µm)</text>
+<polyline points="110,178 200,170 310,155 380,143 450,120 500,112 530,108" fill="none" stroke="#f2c14e" stroke-width="2"/>
+<polyline points="110,178 200,170 310,155 380,143 450,120 500,112 530,108 570,60 640,38 700,24" fill="none" stroke="#58d18a" stroke-width="2" stroke-dasharray="0"/>
+<circle cx="530" cy="108" r="5" fill="#f0b34a"/>
+<text x="540" y="102" fill="#f0b34a" font-size="12">1.5 mm = r/2（r=3 mm 时 barrier 才在此后分叉）</text>
+<text x="115" y="196" fill="#8a97a6" font-size="11">1 µm</text><text x="360" y="196" fill="#8a97a6" font-size="11">100 µm</text><text x="500" y="196" fill="#8a97a6" font-size="11">1.5 mm</text><text x="690" y="196" fill="#8a97a6" font-size="11">2.5 mm</text>
+<text x="600" y="70" fill="#58d18a" font-size="12">log barrier 分支（k·τ²/d）</text>
+<text x="240" y="140" fill="#f2c14e" font-size="12">二次罚函数分支 — 1 µm…1.4 mm 完全相同</text>
+</svg>
+<div class="figcap">用 Newton 自己的函数 <code>_evaluate_rigid_soft_contact_force_norm</code> 实算（<code>sim/newton_barrier_law_check.py</code>）。table 见下。</div>
+</div>
+<div class="card">
+实算结果（r = 3 mm，k=1e5）：穿透 1 / 10 / 50 / 100 / 500 / 1000 / 1400 µm 时，<b>二次罚与 log barrier 的力逐位相同</b>；1600 µm 起才分叉（-160.7 vs -160 N），2000 µm 时 -225 vs -200，2500 µm 时 -450 vs -250。<br>
+再把 r 改小：r=200 µm（τ=100 µm）→ 150 µm 起分叉，200 µm 时 200 N vs 20 N（10 倍）；r=50 µm（τ=25 µm）→ 30 µm 起分叉。<br>
+并且实测：<code>example_vbd_soft_rigid_contact</code> 60 帧，<code>rigid_soft_contact_use_log_barrier=True/False</code> 的 6 个刚体终点高度<b>逐位相同（16 位小数一致）</b>——因为穿透 &lt; r/2，barrier 分支根本没触发。<br><br>
+<b>含义</b>：Newton 的「barrier」是<b>带对数尾的罚函数</b>，激活阈值绑在粒子半径上（τ=r/2），不是 IPC 那种以 d̂ 为参数的独立 barrier。在 0.1 mm 间隙的装配上，默认 mm 级粒子半径下它就是软接触；要用它，必须把粒子半径压到 ≤2×目标穿透（0.1 mm 间隙 → r ≤ 0.2 mm），这同时改了接触厚度/刚度/稳定性——是一次设计改动，不是一个开关。</div>
+
+<h2>三、我们现在的 R3 显式 barrier 对柔性体能不能用？——不能直接用</h2>
+<div class="card"><code>panda_insert.barrier_force</code> 的几何是「销轴线段 vs 72 个孔壁 box」，针对刚体销；密封条是<b>可变形体 vs 刚性槽的面接触</b>，没有对应的接触流形；而且 G0 那轮已经证明 R3 在柔顺夹持（弹簧 k=200 N/m）下 8 格全发散。结论：柔性体上 barrier 的载体只能是 <b>MuJoCo flex + IPC 模式</b> 或 <b>Newton VBD</b>，不是现有脚本。</div>
+
+<h2>四、方向建议（按性价比）</h2>
+<div class="card">
+<b>① MuJoCo flex + IPC 小场景（首选，1–2 天）</b>：以 <code>model/flex/rj45.xml</code>（或 <code>usbc.xml</code>）为模板做一个「柔性卡扣插入」：两列 = 默认 flex 软接触 vs <code>&lt;flag ipc="enable"/&gt;</code> barrier；指标 = 插入深度、最大穿透、峰值接触力、卡滞、步时；和我们 ATB1 的 4 个指标同构，可直接并表。CPU、Apache-2.0、0.1–0.2 ms/步。<br>
+<b>② Newton 侧真验一次（3–5 天）</b>：在 <code>example_vbd_soft_rigid_contact</code> 或 <code>contacts_rj45_plug</code> 上把粒子半径设到 0.2 mm / 50 µm 并打开 <code>rigid_soft_contact_use_log_barrier=True</code>，看穿透/压入力是否比默认二次罚明显下降——这才是「Newton 的 barrier 在柔性体上是否成立」的真实答案（今天的 r=3 mm 版本已证明等于软接触）。<br>
+<b>③ 改 law（更本质，可发 PR）</b>：把 barrier 激活阈值 d̂ 与粒子半径解耦成参数（IPC 式 <code>b(d)=-κ(d̂−d)² ln(d/d̂)</code>），改 <code>rigid_vbd_kernels.py</code> 的 <code>_evaluate_rigid_soft_contact_force_norm</code>；这直接对应我们论文的 claim，也是 Newton 上游缺的那块。<br>
+<b>④ ADMM 耦合（工程最重）</b>：MuJoCo 机器人 + VBD 柔性密封条（<code>SolverCoupledADMM</code> 已有例子）。<br>
+<b>⑤ 自建 <code>soft_seal_insert</code> 任务包（可发布，填补空白）</b>：几何/评分借 gasket-assembly（直线槽 + 梯形槽、分段压入、4 档插入率），加「穿透 / 压入力–位移 / 保持力 / 卡滞」这些现成基准都没有的物理量。方向 ① 就是它的最小版。</div>
+
+<h2>五、需要你定的</h2>
+<div class="card">
+1）柔性体这条线，先做 <b>①（MuJoCo flex+IPC，1–2 天）</b> 还是 <b>②（Newton 小半径 barrier 对照，3–5 天）</b>？我倾向先 ①，因为本机今天已经实测能跑，出数最快。<br>
+2）② 的半径取 0.2 mm（对应 0.1 mm 间隙）还是 50 µm（更激进，更接近 IPC 讨论的尺度）？<br>
+3）要不要把 ⑤ 起个正式名字（暂定 <code>soft_seal_insert</code>）当成可发布的 artifact 推进？<br>
+4）（上一轮定的 FINEST 主证据 + QBIT 指标还没动，本轮只做了柔性体——是否下一步就并行开 FINEST 安装）</div>
+
+<div class="sub" style="margin-top:26px">相关：<a href="benchmark_options.html">刚体评测集选择</a> · <a href="g0_ab_report.html">G0 进度</a> · <a href="g0_next_step.html">G0 路线</a></div>
+</div></body></html>

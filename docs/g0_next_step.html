@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>sim2real · NIST ATB1 · G0 还剩什么、下一步怎么走</title>
+<style>
+body{margin:0;background:#0e1217;color:#e6ecf3;font:16px/1.8 -apple-system,"Noto Sans CJK SC","PingFang SC",sans-serif}
+.wrap{max-width:1000px;margin:0 auto;padding:34px 22px 90px}
+h1{font-size:27px;margin:0 0 4px} h2{font-size:20px;margin:36px 0 10px;color:#9fcbff;border-left:4px solid #3d7eea;padding-left:10px}
+h3{font-size:16.5px;margin:18px 0 6px;color:#cfe3ff}
+.sub{color:#8a97a6;font-size:13.5px}
+.card{background:#161b22;border:1px solid #26303c;border-radius:12px;padding:14px 16px;margin:12px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+table{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0}
+td,th{border-bottom:1px solid #25303c;padding:7px 6px;text-align:left;vertical-align:top}
+th{color:#8a97a6;font-weight:600}
+.ok{color:#58d18a}.warn{color:#f0b34a}.bad{color:#f2706e}.mute{color:#8a97a6}
+.badge{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;background:#223348;color:#9fcbff;margin-right:6px}
+ul{margin:6px 0 6px 20px;padding:0} li{margin:4px 0}
+.rec{background:#122019;border-color:#2f6b46}
+code{background:#1d2530;padding:1px 6px;border-radius:5px;font-size:13.5px;color:#ffd9a0}
+.figure{background:#12171d;border:1px solid #222c37;border-radius:10px;padding:8px;margin:10px 0;text-align:center}
+.figcap{color:#8a97a6;font-size:12.5px;padding:4px 6px 2px;text-align:left}
+a{color:#7fb5ff}
+</style></head><body><div class="wrap">
+<h1>NIST ATB1 基准 · G0 还剩什么，接下来怎么走</h1>
+<div class="sub">2026-12-26 · 项目 <code>~/sim2real/benchmarks/nist_atb1/v1</code> · 给导师/自己看的决策页</div>
+
+<h2>一、一句话说清这个项目在干嘛</h2>
+<div class="card">用工业装配的公认基准 <b>NIST ATB1</b>（4 mm 销配 0.104 mm 的孔）来证明一件事：<b>换掉接触模型（软约束 → barrier 硬接触），把 0.1 mm 级间隙里的穿透和卡死打下来</b>。<br>
+目前 <b>仿真侧的脚本实验（L1/L2）已经跑通并且结果很有意思</b>，但<b>评测场景还没冻结</b>（G0 门还没过）。冻结之前还得把：真实 CAD、1° 倾角 + 柔性夹持、8 mm / D-sub 案例、运行时路线 R1 还是 R2、spec 哈希，这几件事收口。</div>
+
+<h2>二、已经拿到的结果（12-14，L1 + L2）</h2>
+<div class="figure">
+<svg viewBox="0 0 900 300" width="100%" style="max-width:900px">
+<text x="460" y="22" fill="#cfe3ff" font-size="15" text-anchor="middle">0.10 mm 偏移：最大穿透（µm，越小越好）</text>
+<!-- bars: x start 120, per group -->
+<g font-size="13" fill="#dbe4ee">
+  <text x="110" y="80" text-anchor="end" fill="#8a97a6">L1 刚性夹持</text>
+  <rect x="120" y="62" width="216" height="26" fill="#f2706e"></rect><text x="344" y="81">PGS 32.8</text>
+  <rect x="120" y="96" width="218" height="26" fill="#f2706e"></rect><text x="346" y="115">CG 33.0</text>
+  <rect x="120" y="130" width="216" height="26" fill="#f2706e"></rect><text x="344" y="149">Newton 32.8</text>
+  <rect x="120" y="164" width="4" height="26" fill="#58d18a"></rect><text x="132" y="183" fill="#58d18a">barrier(R3) 0 µm，2.95 mm 插到底</text>
+</g>
+<g font-size="13" fill="#dbe4ee">
+  <text x="110" y="236" text-anchor="end" fill="#8a97a6">L2 自由抓取插入</text>
+  <rect x="120" y="218" width="310" height="26" fill="#f2706e"></rect><text x="438" y="237">soft 44.9（插不进，销停在板面）</text>
+  <rect x="120" y="252" width="4" height="26" fill="#58d18a"></rect><text x="132" y="271" fill="#58d18a">barrier(R3) 0 µm，4.57 mm 到底</text>
+</g>
+</svg>
+<div class="figcap">数据：<code>results/panda_solvers_offset010.json</code>、<code>panda_l2_sweep.json</code>。22 µm 长的绿条代表 0（画出来是 0）。</div>
+</div>
+<div class="card"><b>三条结论（也是论文的核心卖点）：</b>
+<ul>
+<li><b>换求解器改不了静态穿透。</b> PGS / CG / Newton 在 0.08 和 0.10 mm 偏移下穿透一模一样（26.5 / 32.8 µm）—— 这是<b>软接触定律</b>决定的，不是"求解器没解准"。只有换接触模型才能动这个数。</li>
+<li><b>求解器影响动态结果。</b> 0.08 mm 时 PGS 卡死在 1.43 mm，CG / Newton 能到 2.4 mm；力峰值 15–19 N。</li>
+<li><b>显式 barrier 原型（R3）把卡死和穿透都消掉了</b>：插到 2.95 mm、0 穿透、力 ≤3.2 N；加上抓取（L2）后 soft 在 0.10 mm 失败，barrier 在 5 组抓取扰动里 5/5 成功（soft 1/5）。</li>
+</ul>
+<div class="warn" style="margin-top:6px">两个诚实的保留：① R3 只是用 <code>xfrc_applied</code> 外挂上去的显式势能力，<b>不是隐式 barrier</b>（VBD/ADMM 那种）；② L2 夹持力只有 ~0.15 N 量级（力控 10 N 指令时实测 2.6 N），运输滑移 3.3 mm，属于"能用"的原型，不能当抓取鲁棒性的证据。</div>
+</div>
+
+<h2>三、G0 清单：6 项还剩 5.5 项</h2>
+<table>
+<tr><th style="width:52%">G0 要求（出自 v1/README.md）</th><th style="width:14%">状态</th><th>说明</th></tr>
+<tr><td>脚本 L1（刚性夹持）跑通、B0 基线</td><td class="ok">已完成</td><td>见上表</td></tr>
+<tr><td>L2 抓取—插入原型</td><td class="ok">已完成</td><td>原型，非最终证据</td></tr>
+<tr><td>① 加 1° 倾角 + 柔性夹持，重跑 0–0.1 mm</td><td class="bad">没做</td><td>场景里目前没有倾角/柔顺装置</td></tr>
+<tr><td>② 用真 NIST CAD 替 72 边形孔，核对网格误差</td><td class="bad">没做</td><td>STL 已在 <code>assets/nist_atb1/stl</code>（34 个），但<b>没有板件（ATB1 board）的 STL</b>，得从 mnet_client / Factory 取；代码里也没有任何 mesh 导入</td></tr>
+<tr><td>③ 加 8 mm 和 D-sub 案例</td><td class="bad">没做</td><td>spec 里已写好参数</td></tr>
+<tr><td>④ 定运行时路线 R1（Newton 原生+barrier）还是 R2（ADMM 耦合）</td><td class="bad">没定</td><td>这是最大技术风险，见下</td></tr>
+<tr><td>⑤ 冻结 spec.yaml 并记 SHA-256</td><td class="bad">没做</td><td>现在冻结太早：几何还是代理</td></tr>
+<tr><td>之后：B0 跑 5 seeds × 1000 episodes，再开 B1</td><td class="mute">排队</td><td>本机 CPU，5×1000 的步时预算要实测</td></tr>
+</table>
+<div class="sub">注：<code>scene_panda_l2.xml</code> 今天 02:46 有改动，但生成它的 <code>panda_l2.py</code> 还是 12-14 的，之后没有任何新结果文件——看起来只是重新生成了一次场景，没有新增进展。</div>
+
+<h2>四、先看一眼 R1/R2 的坑在哪（翻了 newton 源码）</h2>
+<div class="card">
+<b>Newton VBD（R1）刚体-刚体接触没有 barrier。</b> <code>solver_vbd.py</code> 里唯一的 barrier 开关是 <code>rigid_soft_contact_use_log_barrier</code>（刚体–粒子，默认 False），刚体–刚体只有软接触 + 摩擦。也就是说 R1 要我们自己实现刚体–刚体 log barrier（能量、Hessian、接触流形都要自己写），<b>不是调参，是写算法</b>。<br>
+<b>R2（ADMM：MuJoCo 管机器人、Newton/粒子 barrier 管销+孔）</b> 不用改 Newton 内核，但要在两个物理引擎之间耦合，时间步、力回传、稳定性都是新工作。<br>
+<b>现状 R3（显式力注入 MuJoCo）</b> 能出结果但审稿人一句"只是外力，不是真接触"就能打掉——它只能当 fallback 和对照组，不能进主结论。</div>
+
+<h2>五、三条路 + 我的推荐</h2>
+<div class="grid">
+  <div class="card"><div><span class="badge">A</span><b>把评测场景做实</b></div>
+  <div class="sub">1–2 天</div>
+  ① 1° 倾角 + 柔性夹持重跑 0–0.1 mm；<br>② 换真 CAD（4 mm 销已有 STL；板孔要有 board STL 或用 Factory 的 URDF 资产）；<br>③ 加 8 mm / D-sub。<br>
+  <span class="ok">风险低、确定性高</span>，不依赖任何新算法。</div>
+
+  <div class="card"><div><span class="badge">B</span><b>攻 R1 / R2 的技术 spike</b></div>
+  <div class="sub">3–5 天</div>
+  用一个最小场景（4 mm 销 vs 孔壁 mesh）判：Newton VBD 手写刚体 barrier 能不能稳、单步多慢；或 ADMM 耦合能不能跑通。产出一页"选 R1 / 选 R2 / 都不行就 R3 当 fallback"的裁定。
+  <span class="warn">风险高、决定论文立身之本</span>。</div>
+
+  <div class="card"><div><span class="badge">C</span><b>冻结 spec + 开 B0/B1</b></div>
+  <div class="sub">现在别做</div>
+  几何还是 72 边形代理，此刻冻结 = 把"代理结果"写进规格，以后要改就得写 amendment。先等 A 的几何，再冻结。
+  </div>
+</div>
+<div class="card rec"><b>推荐：A 和 B 并行，C 等 A 结束再上。</b><br>
+A 是确定性工作、两天能关掉 G0 的 3 项，也顺手把 8 mm 案例铺上；B 是真正的分水岭——如果 R1/R2 做不出来，整个"barrier 进主结论"的路线要改（改成"显式屏障力作为仿真加速/仿真增强"的定位）。把 B 尽早开一个 spike，比再多刷几个 L2 种子值钱。<br>
+<b>顺序建议：</b>先在 A 里做"1° 倾角 + 柔性夹持"（改场景 + 重跑，半天）；同时开 B 的最小 spike；然后 CAD 替换（等 board STL）；最后 8 mm / D-sub。</div>
+
+<h2>六、需要你定的</h2>
+<div class="card">
+1）<b>接下来先做 A 还是先开 B 的 spike？</b>（我建议 A 的倾角部分今天就能跑，B 紧随）<br>
+2）<b>R1 还是 R2？</b> 我先按 B 的结论给裁定，但如果你已有倾向，我直接往那边打。<br>
+3）板件（ATB1 board）STL 你手上有吗？zip 里只有 34 个零件、没有板。没有我去 mnet_client / Factory 找。<br>
+4）5 seeds × 1000 episodes 的预算：结果 JSON 里没记单集耗时，我还没有实测；本机是 CPU-only（无 CUDA 13），先开 10 集测步时再给数，可以吗？
+</div>
+<div class="sub" style="margin-top:28px">参考：<a href="evaluation_plan.html">评测方案 v1</a> · <code>benchmarks/nist_atb1/v1/README.md</code>（原始结果表）</div>
+</div></body></html>

@@ -1,0 +1,342 @@
+<h2 id="s3"><span class="num">03</span>案例与成功判据</h2>
+
+<p><b>只选“间隙小、接触状态会切换、工业上真实存在”的五个案例；每个案例同时记官方判据和严格判据，后者才是求解器改进的信号。</b></p>
+
+<h3>3.1　五个案例</h3>
+<table>
+  <tr><th style="width:15%">案例</th><th style="width:15%">间隙</th><th style="width:24%">接触特征</th><th>为什么要它</th></tr>
+  <tr><td><b>4 mm 圆销插入</b></td><td>0.104–0.112 mm</td><td>单点→双点接触、可能卡死；倒角导入</td><td>NIST/Factory 的标准案例；最容易与公开基线对齐</td></tr>
+  <tr><td><b>8 mm 圆销插入</b></td><td>0.105–0.114 mm</td><td>同轴度更敏感；接触力更大</td><td>验证间隙不变、尺寸变大时的可扩展性</td></tr>
+  <tr><td><b>D-sub 连接器</b></td><td>起始零间隙</td><td>多针同时接触、摩擦与弹性变形耦合</td><td>工业电子装配；零间隙最容易暴露软约束的穿透</td></tr>
+  <tr><td><b>齿轮上轴</b></td><td>0.206–0.217 mm</td><td>齿面/孔轴双接触；姿态误差放大</td><td>Factory GearMesh；多接触点耦合</td></tr>
+  <tr><td><b>M8 螺母拧紧</b></td><td>螺纹配合</td><td>连续滑动摩擦、扭矩-转角曲线</td><td>Factory NutThread；验证摩擦律与切向历史</td></tr>
+</table>
+
+<p class="small">间隙值来自 Factory 论文的 NIST ATB1 表（ISO 286）；D-sub/USB 的“起始零间隙”也来自同一张表。自制零件必须按同一公差加工，否则不能叫 NIST ATB1 评测。</p>
+
+<h3>3.2　官方判据 vs 严格判据</h3>
+<table>
+  <tr><th style="width:16%">判据</th><th>定义</th><th style="width:26%">用途</th></tr>
+  <tr>
+    <td><b>官方成功</b><br><span class="small">IndustReal Table IV</span></td>
+    <td>插入：孔底到销底的高度误差 Δh &lt; 3 mm，且销/孔关键点距离 &lt; 10 cm（ε<sub>k</sub>）；齿轮：Δh &lt; 3 mm 且关键点距离 &lt; 10 cm</td>
+    <td>与公开数字可比；证明“任务能完成”</td>
+  </tr>
+  <tr>
+    <td><b>严格成功</b><br><span class="tag exp">本项目加</span></td>
+    <td>Δh ≤ 0.5 mm；横向偏差 ≤ 0.5 mm；倾角 ≤ 2°；插入过程无“力尖峰 &gt; 1.5× 稳态”的卡死；插入时间 ≤ 5 s</td>
+    <td>证明“插得正、没硬挤”；这才是工业验收</td>
+  </tr>
+  <tr>
+    <td><b>卡死（jam）</b></td>
+    <td>沿插入方向位移 0.5 s 内 &lt; 0.05 mm，且轴向力 &gt; 20 N；或力瞬间超过稳态 1.5×</td>
+    <td>单独统计，避免“硬顶进去也算成功”</td>
+  </tr>
+  <tr>
+    <td><b>接合（engagement）</b></td>
+    <td>部分插入（销进入孔但未到底）</td>
+    <td>与 IndustReal 的 engagement rate 对齐</td>
+  </tr>
+</table>
+
+<div class="callout warn">
+  <div class="t">为什么官方判据不够</div>
+  <p style="margin:6px 0">Δh &lt; 3 mm 对 0.1 mm 的间隙来说，等于“进去就算”；关键点 10 cm 更是宽松。一个策略可以靠大力顶、反复撞“成功”，但真机上会磨损、发热、压坏零件。<b>严格判据 + 力曲线</b>才能区分“插进去”和“插得好”。</p>
+</div>
+
+<h3>3.3　每个案例记录什么</h3>
+<ul>
+  <li><b>轨迹</b>：末端位姿、速度、轴向力/力矩（F/T 1 kHz）、插入深度。</li>
+  <li><b>事件</b>：首次接触、卡死、回退、到底；每次事件的时间戳与力值。</li>
+  <li><b>结果</b>：官方成功 / 严格成功 / 接合 / 卡死 / 超时。</li>
+  <li><b>仿真侧</b>：同样的量 + 接触点数、最大穿透、迭代次数、单步耗时。</li>
+</ul>
+
+<h2 id="s4"><span class="num">04</span>指标：两层，缺一不可</h2>
+
+<p><b>求解器层回答“接触算得准不准”，任务层回答“任务做得成不成”；只报任务层会被策略掩盖，只报求解器层又说服不了工业。</b></p>
+
+<div class="figure">
+<svg viewBox="0 0 900 330" style="font-family:'Noto Sans CJK SC',system-ui,sans-serif" role="img" aria-label="指标树：求解器层与任务层">
+  <rect x="310" y="20" width="280" height="46" rx="10" fill="#0f172a"/>
+  <text x="450" y="49" text-anchor="middle" font-size="15" font-weight="700" fill="#ffffff">评测指标</text>
+
+  <rect x="60" y="110" width="350" height="170" rx="12" fill="#eff6ff" stroke="#1f6feb" stroke-width="1.4"/>
+  <text x="235" y="138" text-anchor="middle" font-size="14" font-weight="700" fill="#1e3a8a">求解器层（脚本开环）</text>
+  <text x="80" y="166" font-size="12.5" fill="#334155">• 力轨迹 RMSE / 峰值力误差</text>
+  <text x="80" y="190" font-size="12.5" fill="#334155">• 最大穿透（100 N 下）</text>
+  <text x="80" y="214" font-size="12.5" fill="#334155">• 卡死率、插入深度误差</text>
+  <text x="80" y="238" font-size="12.5" fill="#334155">• 能量漂移、迭代次数、单步耗时</text>
+  <text x="80" y="262" font-size="11.5" fill="#64748b">回答：换模型后接触力准了多少</text>
+
+  <rect x="490" y="110" width="350" height="230" rx="12" fill="#f2f9e8" stroke="#4d7c0f" stroke-width="1.4"/>
+  <text x="665" y="138" text-anchor="middle" font-size="14" font-weight="700" fill="#3f6212">任务层（策略闭环 / 真机）</text>
+  <text x="510" y="166" font-size="12.5" fill="#334155">• 官方成功率（IndustReal 判据）</text>
+  <text x="510" y="190" font-size="12.5" fill="#334155">• 严格成功率、接合率、卡死率</text>
+  <text x="510" y="214" font-size="12.5" fill="#334155">• 完成时间、力曲线相关系数</text>
+  <text x="510" y="238" font-size="12.5" fill="#334155">• sim2real 掉点（pp）</text>
+  <text x="510" y="262" font-size="12.5" fill="#334155">• 100 次真机 / 5×1000 仿真</text>
+  <text x="510" y="286" font-size="11.5" fill="#64748b">回答：换模型后任务成功率与真机差距</text>
+
+  <line x1="450" y1="66" x2="235" y2="106" stroke="#334155" stroke-width="1.8"/>
+  <line x1="450" y1="66" x2="665" y2="106" stroke="#334155" stroke-width="1.8"/>
+</svg>
+<figcaption><b>图 1-2</b>　指标树。左边只变接触模型、不动控制器，用来归因；右边才回答“工业任务是否更好”。两层都达标才算改进。</figcaption>
+</div>
+
+<h3>4.1　求解器层指标</h3>
+<table>
+  <tr><th style="width:22%">指标</th><th>定义</th><th style="width:18%">目标（假设）</th></tr>
+  <tr><td>力轨迹误差</td><td>\(e_F=\dfrac{1}{F_{\text{peak}}}\sqrt{\dfrac1T\sum_t\|\mathbf F_{\text{sim}}(t)-\mathbf F_{\text{exp}}(t)\|_2^2}\)</td><td>≤10%（现状待测）</td></tr>
+  <tr><td>峰值力误差</td><td>|F<sub>peak,sim</sub> − F<sub>peak,exp</sub>| / F<sub>peak,exp</sub></td><td>≤15%</td></tr>
+  <tr><td>最大穿透</td><td>仿真接触日志里的 max(−g)，在 100 N 压入下</td><td>&lt;50 μm（现状 0.48 mm）</td></tr>
+  <tr><td>卡死率</td><td>按 §3.2 的 jam 定义统计</td><td>相对 B0 下降 ≥50%</td></tr>
+  <tr><td>效率</td><td>单步耗时、迭代次数、能量漂移</td><td>耗时 ≤1.2× B0；能量漂移 &lt;1%</td></tr>
+</table>
+
+<h3>4.2　任务层指标</h3>
+<table>
+  <tr><th style="width:22%">指标</th><th>定义</th><th style="width:18%">目标（假设）</th></tr>
+  <tr><td>官方成功率</td><td>IndustReal 判据下的成功比例</td><td>不低于 B0（≥ 公开基线附近）</td></tr>
+  <tr><td>严格成功率</td><td>§3.2 严格判据下的成功比例</td><td>+10~25 pp</td></tr>
+  <tr><td>sim2real 掉点</td><td>SR<sub>sim</sub> − SR<sub>real</sub>（百分点）</td><td>≤5 pp（现状估计 8–12）</td></tr>
+  <tr><td>力曲线相关</td><td>仿真与真机力轨迹的 Pearson r</td><td>≥0.9</td></tr>
+  <tr><td>完成时间</td><td>从首次接触到到底的时间</td><td>不增加（≤1.1×）</td></tr>
+</table>
+
+<h3>4.3　统计口径</h3>
+<p>成功率必须带置信区间。用 Wilson 区间，不用正态近似：</p>
+$$
+\mathrm{CI}_{95\%}=
+\frac{\hat p+\dfrac{z^2}{2n}\pm z\sqrt{\dfrac{\hat p(1-\hat p)}{n}+\dfrac{z^2}{4n^2}}}{1+\dfrac{z^2}{n}},
+\qquad z=1.96 .
+$$
+<p class="formula-note"><span class="kv">p̂</span>：观测成功率（成功次数 / 总次数）。<span class="kv">n</span>：试验次数。<span class="kv">z</span>：95% 对应的标准正态分位数。含义：100 次真机、成功率 90% 时，区间约 ±6 pp；要分辨 5 pp 的差异，独立样本约需每组 700 次（80% 功效）；配对比较能显著降低样本量。</p>
+
+<ul>
+  <li><b>真机</b>：每个条件 100 次起；关键对比（B0 vs B2）用同一批初始位姿做配对，用配对 bootstrap 估计差值区间。</li>
+  <li><b>仿真</b>：5 个种子 × 1000 episodes；报均值与种子间标准差。</li>
+  <li><b>预注册</b>：跑之前把判据、样本量、排除规则写进 <code>spec.yaml</code>；跑完不许改阈值。</li>
+</ul>
+
+<h2 id="s5"><span class="num">05</span>实验设计：先脚本，后策略</h2>
+
+<p><b>先用固定轨迹的脚本控制器，把“求解器”单独拎出来测；再用策略闭环，测 sim2real。两步不能混，否则分不清提升来自物理还是来自学习。</b></p>
+
+<h3>5.1　两层实验</h3>
+<table>
+  <tr><th style="width:16%">层</th><th style="width:28%">控制器</th><th>变量</th><th style="width:20%">回答的问题</th></tr>
+  <tr>
+    <td><b>L1 开环</b></td>
+    <td>固定笛卡尔阻抗 + 螺旋搜索；同一组增益、同一轨迹</td>
+    <td>只换接触模型 B0→B1→B2→B3</td>
+    <td>力误差、穿透、卡死率的变化</td>
+  </tr>
+  <tr>
+    <td><b>L2 闭环</b></td>
+    <td>PPO 策略；同一观测、同一奖励、同一种子预算</td>
+    <td>仿真接触模型（训练）/ 真机固定</td>
+    <td>官方/严格成功率、sim2real 掉点</td>
+  </tr>
+</table>
+
+<h3>5.2　四个对照</h3>
+<table>
+  <tr><th style="width:10%">编号</th><th style="width:26%">接触模型</th><th>说明</th></tr>
+  <tr><td><b>B0</b></td><td>MuJoCo 软约束（PGS，CPU）</td><td>现状；Newton 的 MuJoCo 后端可直接跑</td></tr>
+  <tr><td><b>B1</b></td><td>barrier（IPC 式，未标定）</td><td>只换接触能量，不调参数</td></tr>
+  <tr><td><b>B2</b></td><td>barrier + 探针标定</td><td>用 §3 的标定层把 κ、d̂、μ 标到实测</td></tr>
+  <tr><td><b>B3</b></td><td>B2 + 预滑移摩擦（若就绪）</td><td>验证切向历史对预紧/拧紧的增益</td></tr>
+</table>
+
+<p class="small">所有对照跑在同一个 Newton/MuJoCo 进程里，同一套零件、同一组初始位姿、同一个 F/T 采样率；Factory/Isaac 只作为任务与资产的参考，不作为运行时基线（求解器不同，不可直接比）。</p>
+
+<h3>5.3　辅轨：ManiSkill3 任务怎么跑</h3>
+
+<p><b>辅轨只回答“在主流任务上，换了接触模型有没有肉眼可见的差别”，不回答“我们排第几”。</b></p>
+
+<table>
+  <tr><th style="width:18%">项</th><th>做法</th></tr>
+  <tr><td>任务</td><td>ManiSkill3 <code>PegInsertionSide-v1</code>：把销插进盒子侧面的孔；盒体几何随机生成。</td></tr>
+  <tr><td>引擎</td><td>把销/孔/盒体资产与成功判据移植到 Newton；机器人用同一 Franka MJCF。原版 ManiSkill 跑在 SAPIEN/PhysX 上，不兼容。</td></tr>
+  <tr><td>控制器</td><td>固定脚本控制器（不用 RL 重训），保证 B0/B2 只差接触模型；不追官方 PPO 的大预算（数十 M steps）。</td></tr>
+  <tr><td>对照</td><td>B0 MuJoCo 软约束 vs B2 barrier+标定；同初始位姿、同轨迹。</td></tr>
+  <tr><td>指标</td><td>任务成功率、插入深度、接触力峰值/冲量（Newton 接触日志）；不报与官方榜单的排名。</td></tr>
+  <tr><td>样本</td><td>5 个种子 × 100 episodes；报 Wilson 区间。</td></tr>
+  <tr><td>定位</td><td>探索性：看差别的方向和量级；<b>不设 G 门，不影响主结论</b>。</td></tr>
+</table>
+
+<div class="callout warn">
+  <div class="t">别把它说成“ManiSkill 榜单成绩”</div>
+  <p style="margin:6px 0">移植后的环境不是官方 ManiSkill 环境，传感器、物理后端、成功判定都有差异；正确表述是“在 ManiSkill PegInsertionSide 任务复现上，B2 相对 B0 的成功率变化为 X pp”。</p>
+</div>
+
+<h3>5.4　控制变量</h3>
+<ul>
+  <li><b>位姿</b>：仿真用真值位姿，真机用 AprilTag + 固定工装；不让感知误差混进物理对比。</li>
+  <li><b>初始条件</b>：每个案例 3 档横向偏移（0 / 0.2 / 0.5 × 间隙）+ 2 档倾角（0 / 1°）。</li>
+  <li><b>速度</b>：插入速度 2 / 5 / 10 mm/s，覆盖准静态到有惯性。</li>
+  <li><b>材料</b>：铝-铝（干摩擦）与钢-钢（低摩擦）各一组；粉末/金属本构不在本轮主评测。</li>
+</ul>
+
+<h3>5.5　视频评测：让差异看得见</h3>
+
+<p><b>数值回答“差多少”，视频回答“差在哪”：同一个 Franka、同一条轨迹、同一批零件，只换求解器或接触模型，并排录下来。</b></p>
+
+<p>目的不是做宣传片，而是把穿透、抖动、卡死、弹跳这些机制拍出来，让审稿人能在某一帧指着说“B0 在这里穿进去了，B2 没有”。视频必须和日志同源（同一 seed、同一次 run），不能单独摆拍。</p>
+
+<h4>四路对照</h4>
+<table>
+  <tr><th style="width:10%">编号</th><th style="width:22%">求解器</th><th style="width:20%">接触模型</th><th>看什么</th></tr>
+  <tr><td><b>V0</b></td><td>MuJoCo PGS</td><td>软约束</td><td>现状基线；接触点跳变、穿透</td></tr>
+  <tr><td><b>V1</b></td><td>MuJoCo CG</td><td>软约束</td><td>迭代少、收敛快，穿透是否一样</td></tr>
+  <tr><td><b>V2</b></td><td>MuJoCo Newton</td><td>软约束</td><td>二阶求解的接触力是否更平滑</td></tr>
+  <tr><td><b>V3</b></td><td>最优求解器</td><td>barrier + 标定（B2）</td><td>同样轨迹下的不穿透、无抖动</td></tr>
+</table>
+
+<p class="small">这样把“求解器算法”和“接触模型”两个轴分开：V0–V2 只换算法，V3 才换模型。否则看完不知道是 PGS 慢，还是软约束本身不对。</p>
+
+<h4>相机与片单</h4>
+<div class="figure">
+<svg viewBox="0 0 920 350" style="font-family:'Noto Sans CJK SC',system-ui,sans-serif" role="img" aria-label="视频评测的相机布置与输出画面布局">
+  <rect x="20" y="20" width="420" height="300" rx="10" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="40" y="46" font-size="13" font-weight="700" fill="#0f172a">俯视：三路相机</text>
+  <rect x="150" y="150" width="160" height="90" rx="6" fill="#e2e8f0" stroke="#475569"/>
+  <text x="230" y="200" text-anchor="middle" font-size="12" fill="#334155">零件 / 工装</text>
+  <circle cx="110" cy="120" r="10" fill="#1f6feb"/><text x="110" y="100" text-anchor="middle" font-size="11" fill="#1f6feb">侧向微距</text>
+  <circle cx="230" cy="80" r="10" fill="#4d7c0f"/><text x="230" y="62" text-anchor="middle" font-size="11" fill="#3f6212">俯视</text>
+  <circle cx="340" cy="120" r="10" fill="#b45309"/><text x="340" y="100" text-anchor="middle" font-size="11" fill="#b45309">腕部</text>
+  <text x="40" y="295" font-size="11.5" fill="#64748b">固定焦距/曝光/白平衡；60 fps；接触段 4× 慢放。</text>
+
+  <rect x="480" y="20" width="420" height="236" rx="8" fill="#0f172a"/>
+  <rect x="500" y="40" width="380" height="196" fill="#1e293b"/>
+  <text x="512" y="62" font-size="11" fill="#e2e8f0">V3 · barrier · 4 mm · 0.10 mm · 5 mm/s</text>
+  <text x="512" y="82" font-size="10" fill="#94a3b8">t = 1.42 s　phase: insert</text>
+  <rect x="820" y="40" width="60" height="196" fill="none" stroke="#64748b"/>
+  <text x="850" y="52" text-anchor="middle" font-size="9" fill="#cbd5e1">穿透</text>
+  <rect x="834" y="60" width="32" height="160" fill="url(#pg)"/>
+  <defs><linearGradient id="pg" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#22c55e"/><stop offset="1" stop-color="#ef4444"/></linearGradient></defs>
+  <text x="850" y="232" text-anchor="middle" font-size="9" fill="#cbd5e1">0 → 100 µm</text>
+  <rect x="512" y="150" width="150" height="76" fill="#0b1220" stroke="#334155"/>
+  <polyline points="520,210 535,200 550,205 565,185 580,190 595,170 610,178 625,160 640,165 655,158" fill="none" stroke="#76b900" stroke-width="2"/>
+  <text x="520" y="166" font-size="9" fill="#94a3b8">力 (N)</text>
+  <circle cx="610" cy="120" r="5" fill="#ef4444"/><circle cx="618" cy="124" r="5" fill="#ef4444"/>
+  <text x="632" y="126" font-size="9" fill="#fca5a5">接触点</text>
+  <text x="480" y="286" font-size="12" font-weight="700" fill="#0f172a">输出画面：标签 + 穿透色标 + 接触点 + 力曲线</text>
+  <text x="480" y="308" font-size="11.5" fill="#64748b">并排 2×2（V0–V3）或上下分屏；标签烧录，不靠后期解说。</text>
+</svg>
+<figcaption><b>图 1-3</b>　视频布局。左：三路相机；右：单路输出画面必须带求解器标签、穿透色标、接触点与力曲线，保证观众不靠旁白也能看出差别。</figcaption>
+</div>
+
+<table>
+  <tr><th style="width:18%">项</th><th>规格</th></tr>
+  <tr><td>机器人</td><td>Franka Panda（MJCF），末端夹持 4 mm 销；同一条笛卡尔轨迹：接近 → 对中 → 插入 → 保持。</td></tr>
+  <tr><td>场景</td><td>NIST 4 mm 销/孔（先代理几何，后真实 CAD）；固定工装；横向偏移 0.05 / 0.10 mm 各一组。</td></tr>
+  <tr><td>相机</td><td>侧向微距（接触区 20 mm 视野）、俯视、腕部；固定焦距、曝光、白平衡；60 fps。</td></tr>
+  <tr><td>片段</td><td>每路 8–12 s；接触段 4× 慢放；V0–V3 并排，标签烧录。</td></tr>
+  <tr><td>最小片单</td><td>4 条：4 mm/0.05 的 V0 vs V3；4 mm/0.10 的 V0 vs V3；D-sub 零间隙；一次卡死案例。</td></tr>
+  <tr><td>全量片单</td><td>5 案例 × 4 路 × 3 偏移；只挑代表性片段进论文，全量进附录/仓库。</td></tr>
+</table>
+
+<h4>视频派生指标（不是“看着像”）</h4>
+<table>
+  <tr><th style="width:26%">指标</th><th>定义</th><th style="width:22%">验收</th></tr>
+  <tr><td>可见穿透</td><td>画面色标 + 日志里的 max(−g)，同一帧对齐</td><td>overlay 与日志差 &lt;10%</td></tr>
+  <tr><td>末端抖动</td><td>TCP 加速度的帧间均方根（mm/s²）</td><td>V3 ≤ V0 的 50%</td></tr>
+  <tr><td>接触点稳定性</td><td>相邻帧接触点集合的 Jaccard 距离</td><td>V3 明显低于 V0（趋势）</td></tr>
+  <tr><td>插入时间</td><td>首次接触到到底的秒数</td><td>不劣化（≤1.1×）</td></tr>
+  <tr><td>盲测</td><td>5 名同学看并排片段，指出哪路是 B0</td><td>≥4/5 正确</td></tr>
+</table>
+
+<p class="small">渲染走 <code>MUJOCO_GL=egl</code> + <code>mujoco.Renderer</code>，ffmpeg 编码；本机无 GPU，先用 720p/30 fps 出片，最终 1080p/60 fps 在有 GPU 的机器上重录。视频只作为证据，不进主指标，但不能缺。本机已用 EGL 跑通 640×360 代理片段（<code>benchmarks/nist_atb1/v1/videos/proxy_b0_offset010.mp4</code>），证明渲染、烧录、编码链路可用。P1 首版已出：Franka + 4 mm 代理孔，V0/V1/V2 并排（<code>videos/panda_solvers_offset010.mp4</code>）；首版结论是换求解器不改静穿透（三路同为 26.6/32.7 µm），只改动态卡深（1.29 vs 2.30 mm）。V3 barrier 原型（R3 显式外力，非隐式）已跑通：0.10 mm 偏移下 V0 软约束卡在 2.2 mm、穿透 32.7 µm、总力 15–25 N；V3 插到 2.93 mm、穿透 0、力 3.8 N（<code>videos/panda_soft_vs_barrier_offset010.mp4</code>）。</p>
+
+<h2 id="s6"><span class="num">06</span>预期提升与判定门</h2>
+
+<p><b>下面是待验证的假设，不是承诺；每一档都配一个“不达标就停”的门。</b></p>
+
+<table>
+  <tr><th style="width:26%">指标</th><th class="num">B0 基线</th><th class="num">B2 目标</th><th>依据</th></tr>
+  <tr><td>力轨迹误差 e<sub>F</sub></td><td class="num">待测</td><td class="num">−40~60%</td><td>barrier 去掉软约束限幅；标定把 κ、μ 对上实测</td></tr>
+  <tr><td>峰值力误差</td><td class="num">待测</td><td class="num">−20~40%</td><td>同上；接触斑从点变面</td></tr>
+  <tr><td>100 N 下穿透</td><td class="num">0.48 mm</td><td class="num">&lt;0.05 mm</td><td>barrier 在 d→0 时力发散；CCD 保证可行</td></tr>
+  <tr><td>严格成功率（0.104 mm）</td><td class="num">待测</td><td class="num">+10~25 pp</td><td>卡死率下降，插入更深更直</td></tr>
+  <tr><td>官方成功率</td><td class="num">待测（公开 83–99%）</td><td class="num">+0~5 pp</td><td>官方判据松，提升会被天花板吃掉</td></tr>
+  <tr><td>sim2real 掉点</td><td class="num">估计 8–12 pp</td><td class="num">≤5 pp</td><td>力更准 → 策略对接触更不敏感</td></tr>
+</table>
+
+<h3>6.1　辅轨：只看方向，不设门</h3>
+
+<p><b>ManiSkill3 复现只用来回答“主流任务上有没有同方向的差别”，不参与主结论，也不设 G 门。</b></p>
+
+<table>
+  <tr><th style="width:30%">指标</th><th class="num">B0</th><th class="num">B2</th><th>说明</th></tr>
+  <tr><td>任务成功率</td><td class="num">待测</td><td class="num">0~+15 pp</td><td>探索性；脚本控制器，非官方榜单</td></tr>
+  <tr><td>接触力峰值误差</td><td class="num">待测</td><td class="num">−30~50%</td><td>若 Newton 接触日志能给出与真值/解析的对比</td></tr>
+  <tr><td>插入深度 / 时间</td><td class="num">待测</td><td class="num">不劣化</td><td>防止“成功率涨了但更慢”</td></tr>
+</table>
+
+<p class="small">辅轨的样本是 5 种子 × 100 episodes；只报均值与区间，不做显著性门槛。若结果与主轨方向相反，先在报告里解释，不据此改主结论。</p>
+
+<h3>6.2　判定门</h3>
+<table>
+  <tr><th style="width:10%">门</th><th style="width:12%">时间</th><th>通过标准</th><th style="width:26%">不通过的动作</th></tr>
+  <tr><td><b>G0</b></td><td>第 2 周</td><td>零件到位；仿真能复现 0.104 mm 间隙；F/T 标定完成；B0 能跑 100 次</td><td>先解决几何/工装，不写新模型</td></tr>
+  <tr><td><b>G1</b></td><td>第 5 周</td><td>B2 vs B0：e<sub>F</sub> −30%；穿透 &lt;50 μm；严格成功率 +10 pp；4 条视频能在同一帧看出穿透差异</td><td>停 barrier 主线，回到“软约束 + 标定”</td></tr>
+  <tr><td><b>G2</b></td><td>第 9 周</td><td>真机 100 次：严格成功率 +10 pp；官方不降；掉点 ≤8 pp</td><td>缩到仿真 + 台架，不宣称 sim2real</td></tr>
+  <tr><td><b>G3</b></td><td>第 12 周</td><td>0.05 mm 档仍成立；论文图表可由脚本复现</td><td>把 0.05 mm 作为 negative result 报告</td></tr>
+</table>
+
+<div class="callout">
+  <div class="t">判定原则</div>
+  <p style="margin:6px 0">官方成功率不是主指标——它已经接近天花板，且判据松。<b>主指标是严格成功率 + 力误差 + 穿透</b>；官方成功率只用来证明“没有把任务做坏”。</p>
+</div>
+
+<h2 id="s7"><span class="num">07</span>实施顺序与交付物</h2>
+
+<p><b>先花两周把评测冻结成可执行的东西，再花三周做求解器对比，最后四周做真机；任何一步不达标就停，不把问题拖到论文期。</b></p>
+
+<table>
+  <tr><th style="width:12%">阶段</th><th style="width:10%">周</th><th>做什么</th><th style="width:24%">交付物</th></tr>
+  <tr><td><b>P0 冻结</b></td><td>1–2</td><td>选零件/公差；搭仿真场景；F/T 与工装标定；写 <code>spec.yaml</code>；跑通 B0</td><td>基准规格、场景文件、基线结果 JSON</td></tr>
+  <tr><td><b>P1 求解器</b></td><td>3–5</td><td>接 barrier；脚本插入；B0/B1/B2 对比；标定 κ/μ；录 V0–V3 四路视频；G1</td><td>力-位移曲线、穿透/卡死统计、4 条并排视频、G1 报告</td></tr>
+  <tr><td><b>P2 真机</b></td><td>6–9</td><td>训练/复用策略；100 次真机；官方+严格判据；真机片段（可选）；G2</td><td>sim2real 表、力轨迹对比、失败案例集、真机视频</td></tr>
+  <tr><td><b>P3 扩展</b></td><td>10–12</td><td>0.05 mm 档；ManiSkill3 任务移植 + B0/B2 各 5×100；最终 1080p 片单；一个粉末/金属副案例；G3</td><td>论文图表、复现脚本、视频片单、negative results</td></tr>
+</table>
+
+<p><b>冻结的规格长这样</b>（<code>benchmarks/nist_atb1/v1/spec.yaml</code>）：零件清单与公差、初始位姿分布与种子、成功判据、F/T 采样率、排除规则、每个条件的样本量、对照编号。跑之前打 tag，跑之后只许追加结果，不许改规格。</p>
+
+<h2 id="s8"><span class="num">08</span>风险与许可</h2>
+
+<table>
+  <tr><th style="width:24%">风险</th><th style="width:8%">概率</th><th style="width:8%">影响</th><th>缓解</th></tr>
+  <tr><td>没有 Franka / F/T，真机做不了</td><td>中</td><td>高</td><td>先用 UR10e 或实验室机械臂 + ATI 传感器；真机缺失时只报 L1 求解器层，不宣称 sim2real</td></tr>
+  <tr><td>0.1 mm 间隙在 MuJoCo 凸包碰撞里表达不出来</td><td>高</td><td>高</td><td>barrier 直接用三角网格；MuJoCo 侧用 SDF/凸分解并核对间隙；场景验收必须量测</td></tr>
+  <tr><td>IndustReal 代码非商用</td><td>确定</td><td>中</td><td>只复用协议与判据；商业版本另写部署代码</td></tr>
+  <tr><td>官方判据太松，提升不显著</td><td>高</td><td>中</td><td>主指标改为严格判据 + 力误差；官方只做“不下降”检查</td></tr>
+  <tr><td>样本量不够，5 pp 差异测不出</td><td>中</td><td>中</td><td>配对设计；关键对比 300 次或 3 个实验室日；先算 power</td></tr>
+  <tr><td>策略重训成本高</td><td>中</td><td>中</td><td>L1 用脚本，不训练；L2 只训一个案例（4 mm 销），其余复用</td></tr>
+  <tr><td>sim2real 混淆（感知 vs 物理）</td><td>中</td><td>高</td><td>仿真用真值位姿、真机固定工装；报告里单列感知误差</td></tr>
+  <tr><td>评审不认 NIST 作主 benchmark</td><td>中</td><td>中</td><td>双轨；主 claim 限定在工业装配，引用 Factory 的“established benchmark”原话；辅轨给 ManiSkill3 任务复现结果</td></tr>
+  <tr><td>ManiSkill 移植后与官方榜单不可比</td><td>高</td><td>中</td><td>明确标注“任务复现”；只比同引擎 B0/B2；不报排名</td></tr>
+  <tr><td>CPU 渲染慢、画质不够</td><td>高</td><td>中</td><td>先用 720p/30 fps 出诊断片；最终 1080p/60 fps 在有 GPU 的机器上重录；录屏与日志同源</td></tr>
+</table>
+
+<h2 id="refs"><span class="num">09</span>参考</h2>
+<ol class="small">
+  <li>Y. Narang et al., <i>Factory: Fast Contact for Robotic Assembly</i>, RSS 2022. https://arxiv.org/abs/2205.03532 ；代码 https://github.com/NVIDIA-Omniverse/IsaacGymEnvs</li>
+  <li>B. Tang, M. Lin et al., <i>IndustReal: Transferring Contact-Rich Assembly Tasks from Simulation to Reality</i>, RSS 2023. https://arxiv.org/abs/2305.17110 ；代码 https://github.com/NVlabs/industreallib （NVIDIA 非商用许可）</li>
+  <li>NIST Assembly Task Board 1（ATB1）零件与 ISO 286 间隙表，见 Factory 论文表 III；CAD 镜像 https://github.com/ManipulationNet/mnet_client</li>
+  <li>ManipulationNet Peg-in-Hole Benchmark（ATB M1，四档间隙 3/1/0.1/0.02 mm）. https://manipulation-net.org/tasks/peg_in_hole.html</li>
+  <li>Isaac Lab 环境列表（Factory PegInsert / GearMesh / NutThread）. https://isaac-sim.github.io/IsaacLab/main/source/overview/environments.html</li>
+  <li>IPC：M. Li et al., <i>Incremental Potential Contact</i>, ACM TOG 2020. https://ipc-sim.github.io/</li>
+  <li>ManiSkill3：https://arxiv.org/abs/2410.00425 ；环境 <code>PegInsertionSide-v1</code>. https://maniskill.readthedocs.io/ ；物理后端为 SAPIEN/PhysX，见 GPU simulation 文档</li>
+  <li>通用具身常用评测（LIBERO / CALVIN / SimplerEnv 等）：https://github.com/allenai/vla-evaluation-harness/blob/main/docs/benchmarks.md</li>
+</ol>
+
+<div class="small" style="margin-top:40px;border-top:1px solid var(--line);padding-top:18px">
+  <p>版本：v1（2026-12-13）。所有公开数字均来自上述论文/仓库；标注“待测”的为本项目尚未测量的基线。目标值是假设，不是承诺。</p>
+</div>
+</main>
+</div>
+</body>
+</html>

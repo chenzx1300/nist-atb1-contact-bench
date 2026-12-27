@@ -1,0 +1,57 @@
+{
+ "success": true,
+ "data": {
+  "web": [
+   {
+    "url": "https://mujoco.readthedocs.io/en/3.2.0/modeling.html",
+    "title": "Modeling - MuJoCo Documentation",
+    "description": "For a more complete treatment, see again the deformable section, which outlines how to use flexcomp to create such an object. It is easy to port models ...",
+    "position": 1
+   },
+   {
+    "url": "https://github.com/google-deepmind/dm_control/issues/445",
+    "title": "Initialize a flexcomp object in PyMJCF · Issue #445",
+    "description": "Mujoco 3.0 introduced flexcomp object for modelling deformable obejcts. This model of a flag passively flapping in the wind has no constraints ...",
+    "position": 2,
+    "category": "github"
+   },
+   {
+    "url": "https://arxiv.org/html/2611.24008v1",
+    "title": "Modelling the human-exoskeleton interaction interface",
+    "description": "# Modelling the human-exoskeleton interaction interface: Benchmarking MuJoCo’s deformable model\n## I INTRODUCTION\nMoreover, San et al. modelled the head using flexcomp to simulate the properties of the human skin and tissue during bite transfer, suggesting insights from contact interactions could improve safety and comfort [ [14](https://arxiv.org/html/2611.24008v1#bib.bib11)]. In our previous work, we modelled the interface between a phantom leg and an exoskeleton using the flexcomp[ [15](https://arxiv.org/html/2611.24008v1#bib.bib1), [16](https://arxiv.org/html/2611.24008v1#bib.bib20)].\n\n## II METHODS\n### II-BSimulation in MuJoCo\n#### II-B1 Flexcomp library\nA flexcomp creates a flex objects, which is a deformable object represented by multiple bodies connected by stretchable geometric elements, either capsules, triangles or tetrahedra.\n\n|  |  |  |  |\n|-|-|-|-|\n|  | λ=E​ν(1+ν)​(1−2​ν)\\lambda=\\frac{E\\nu}{(1+\\nu)(1-2\\nu)} |  | (1) |\n\n|  |  |  |  |\n|-|-|-|-|\n|  | μ=E2​(1+ν)\\mu=\\frac{E}{2(1+\\nu)} |  | (2) |\n\n## IV DISCUSSION\nMoreover, MuJoCo’s definition of a flexcomp introduces lumped mass at the vertices.",
+    "position": 3
+   },
+   {
+    "url": "https://mujoco.readthedocs.io/en/stable/modeling.html",
+    "title": "Modeling - MuJoCo Documentation",
+    "description": "# Modeling [#](https://mujoco.readthedocs.io/en/stable/modeling.html#modeling)\n## MJCF Mechanisms [#](https://mujoco.readthedocs.io/en/stable/modeling.html#mjcf-mechanisms)\n### Deformable objects [#](https://mujoco.readthedocs.io/en/stable/modeling.html#deformable-objects)\nfurther introduced the element [flexcomp](https://mujoco.readthedocs.io/en/stable/XMLreference.html#body-flexcomp) which automates the creation of the low-level flex.\n\ntwo elements (both **circle** and **box** [sections](https://mujoco.readthedocs.io/en/stable/XMLreference.html#flex-elasticity-section)), [flexcomp](https://mujoco.readthedocs.io/en/stable/XMLreference.html#body-flexcomp)\n\nWhile the default behavior of flexcomp produces a “full” flex where every node corresponds to a MuJoCo body, it\n\n```\n<option timestep=\".001\"/>\n\n<worldbody>\n   <flexcomp type=\"grid\" count=\"24 4 4\" spacing=\".1 .1 .1\" pos=\".1 0 1.5\"\n             radius=\".0\" rgba=\"0 .7 .7 1\" name=\"softbody\" dim=\"3\" mass=\"7\">\n      <contact condim=\"3\" solref=\"0.01 1\" solimp=\".95 .99 .0001\" selfcollide=\"none\"/>\n      <edge damping=\"1\"/>\n      <elasticity poisson=\"0.2\" young=\"5e4\">\n   </flexcomp>\n</worldbody>\n```\n\n## Model tuning [#](https://mujoco.readthedocs.io/en/stable/modeling.html#model-tuning)\n### Deformables [#](https://mujoco.readthedocs.io/en/stable/modeling.html#deformables)\nModel thin rods as `dim=\"1\"` flexes with an elasticity section and thin plates as `dim=\"2\"` shells,",
+    "position": 4
+   },
+   {
+    "url": "https://www.linkedin.com/posts/sungjoon-choi-824bb1101_we-rendered-a-mano-hand-using-mujocos-new-activity-7499883577468346368-LHA5",
+    "title": "MuJoCo Supports Dynamic Vertex Models with Flex",
+    "description": "Flex is useful not only for conventional deformable objects, but also for dynamically changing vertex-based models such as MANO, SMPL, and SOMA.",
+    "position": 5
+   },
+   {
+    "url": "https://github.com/google-deepmind/mujoco/issues/1141",
+    "title": "Example for deformable objects not working · Issue #1141",
+    "description": "I wanted to try the example for deformable objects from the documentation but when using the provided XML in \"simulate\" I get a warning in the ...",
+    "position": 6,
+    "category": "github"
+   },
+   {
+    "url": "https://www.techrxiv.org/doi/pdf/10.36227/techrxiv.176972148.89375705/v1",
+    "title": "Simulating the soft-tissue interface for a knee exoskeleton ...",
+    "description": "by T Fransen · 2026 · Cited by 1 — We modeled the soft-tissue properties and contact mechanics at the interface using MuJoCo's flexcomp feature. The interface incorporated a deformable soft- ...",
+    "position": 7
+   },
+   {
+    "url": "https://roboti.us/book/modeling.html",
+    "title": "MuJoCo Modeling",
+    "description": "MuJoCo models can be loaded from plain-text XML files in the MJCF or URDF formats, and then compiled into a low-level mjModel.",
+    "position": 8
+   }
+  ]
+ }
+}

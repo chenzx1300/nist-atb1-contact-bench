@@ -1,0 +1,727 @@
+{
+  "sha": "9bdeeb083bf259469ff28dc4207fa022915ab52d",
+  "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/trees/9bdeeb083bf259469ff28dc4207fa022915ab52d",
+  "tree": [
+    {
+      "path": "LICENSE",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "8f6f4750ffc3056a755c35eef876cce3e323ac5e",
+      "size": 1072,
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/blobs/8f6f4750ffc3056a755c35eef876cce3e323ac5e"
+    },
+    {
+      "path": "README.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "84e8c4e7fd5865a5b6294dac89d3d3adb1f9e145",
+      "size": 19136,
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/blobs/84e8c4e7fd5865a5b6294dac89d3d3adb1f9e145"
+    },
+    {
+      "path": "README.zh-CN.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "4aeb3268879805b6aca83cbd0f80919696179aeb",
+      "size": 18738,
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/blobs/4aeb3268879805b6aca83cbd0f80919696179aeb"
+    },
+    {
+      "path": "media",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "022f1171decd5e2456da119826c3517586ffe402",
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/trees/022f1171decd5e2456da119826c3517586ffe402"
+    },
+    {
+      "path": "media/GAUGE-teaser.gif",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "69997a070a81da180cd2448360f5756f25a59106",
+      "size": 4343621,
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/blobs/69997a070a81da180cd2448360f5756f25a59106"
+    },
+    {
+      "path": "media/PE track.png",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "fc20f4359258267f2dafea63a56a818b4ab9841e",
+      "size": 424536,
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/blobs/fc20f4359258267f2dafea63a56a818b4ab9841e"
+    },
+    {
+      "path": "media/WM track.png",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "db0a8f9e6b67b3057474593a8a2d8db54b078402",
+      "size": 701159,
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/blobs/db0a8f9e6b67b3057474593a8a2d8db54b078402"
+    },
+    {
+      "path": "media/webp",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "ef6ecf41e8ccf96980ce6767a2d60e07f7555bd9",
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/trees/ef6ecf41e8ccf96980ce6767a2d60e07f7555bd9"
+    },
+    {
+      "path": "media/webp/bouncing_ball.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "4788903f66a0f3c39faf461264e87fd7efc6931a",
+      "size": 6118176,
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/blobs/4788903f66a0f3c39faf461264e87fd7efc6931a"
+    },
+    {
+      "path": "media/webp/cantilever_beam.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "59e438840d149ed38d2ae0a623200b4e77c68e72",
+      "size": 12673416,
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/blobs/59e438840d149ed38d2ae0a623200b4e77c68e72"
+    },
+    {
+      "path": "media/webp/foam_bending.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "c1fa4be82474f463cf3c7721f6b9e724a3e4fd8c",
+      "size": 4426298,
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/blobs/c1fa4be82474f463cf3c7721f6b9e724a3e4fd8c"
+    },
+    {
+      "path": "media/webp/foam_compression.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "79a9b28b87360980239aebfe4985e3abd954c75d",
+      "size": 4338760,
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/blobs/79a9b28b87360980239aebfe4985e3abd954c75d"
+    },
+    {
+      "path": "media/webp/foam_shearing.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "21de7c29a2cdc15d09af6051b2c559a4f5470d5b",
+      "size": 4683122,
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/blobs/21de7c29a2cdc15d09af6051b2c559a4f5470d5b"
+    },
+    {
+      "path": "media/webp/foam_stretching.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e1ef9f811871f16e3a4a158ffac1494dced6be2b",
+      "size": 3626526,
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/blobs/e1ef9f811871f16e3a4a158ffac1494dced6be2b"
+    },
+    {
+      "path": "media/webp/foam_twisting.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "b8e025f04ad8e261c6ca49638678f7baee26ac2b",
+      "size": 4387642,
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/blobs/b8e025f04ad8e261c6ca49638678f7baee26ac2b"
+    },
+    {
+      "path": "media/webp/funnel.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "ec621c8b0f091c2708e95acf74d9122b59fa0586",
+      "size": 11022080,
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/blobs/ec621c8b0f091c2708e95acf74d9122b59fa0586"
+    },
+    {
+      "path": "media/webp/newton_cradle.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "f72499676a6db0b418d49bb5f0b627f288e02ab1",
+      "size": 14111836,
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/blobs/f72499676a6db0b418d49bb5f0b627f288e02ab1"
+    },
+    {
+      "path": "media/webp/nonsmooth_contact.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "597e4f4b5023399eae2bd594611d2f38f3fc7acb",
+      "size": 6119238,
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/blobs/597e4f4b5023399eae2bd594611d2f38f3fc7acb"
+    },
+    {
+      "path": "media/webp/pendulum.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "0ab09b18af872e46801f9f727b5f68bbc88fbb7f",
+      "size": 12759018,
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/blobs/0ab09b18af872e46801f9f727b5f68bbc88fbb7f"
+    },
+    {
+      "path": "media/webp/rope_winding.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "007bf6cd58abf124dc822b4ec208cf5654935da1",
+      "size": 15121404,
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/blobs/007bf6cd58abf124dc822b4ec208cf5654935da1"
+    },
+    {
+      "path": "media/webp/rotating_ball.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "4a0cffcd2aebe16555a2024054cb5390b35bf7ea",
+      "size": 18747306,
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/blobs/4a0cffcd2aebe16555a2024054cb5390b35bf7ea"
+    },
+    {
+      "path": "media/webp/slope_contact.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "76933964ecca89291562b3c6dcf4e23ef6cbc904",
+      "size": 5886922,
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/blobs/76933964ecca89291562b3c6dcf4e23ef6cbc904"
+    },
+    {
+      "path": "media/webp/slope_slider.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a52732a00dc7fc88ae8dc0450e1ffa448d239414",
+      "size": 10293502,
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/blobs/a52732a00dc7fc88ae8dc0450e1ffa448d239414"
+    },
+    {
+      "path": "media/webp/stick_stack.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a33bd18ed992643ebdc11af44f390dd67ec9b510",
+      "size": 24283698,
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/blobs/a33bd18ed992643ebdc11af44f390dd67ec9b510"
+    },
+    {
+      "path": "media/webp/tablecloth_pulling.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "cff635bc7268e985f57581ff9a8d3adaef9b7980",
+      "size": 8173028,
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/blobs/cff635bc7268e985f57581ff9a8d3adaef9b7980"
+    },
+    {
+      "path": "media/webp/textile_bending.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d87b0a921bdf7e51fc90647c12b7dc5ac0636aaa",
+      "size": 7278572,
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/blobs/d87b0a921bdf7e51fc90647c12b7dc5ac0636aaa"
+    },
+    {
+      "path": "media/webp/textile_flinging.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "fb6d1e7ff32a0a473c6183d38b9139a75fe0dbb6",
+      "size": 16945582,
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/blobs/fb6d1e7ff32a0a473c6183d38b9139a75fe0dbb6"
+    },
+    {
+      "path": "media/webp/textile_stretching.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "1fd9275e2b8f3079b0955abac65c4c9b47a2e743",
+      "size": 19531612,
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/blobs/1fd9275e2b8f3079b0955abac65c4c9b47a2e743"
+    },
+    {
+      "path": "media/webp/turntable.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "042d0bf6ceba052b894001190766c2c2b737299a",
+      "size": 21581198,
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/blobs/042d0bf6ceba052b894001190766c2c2b737299a"
+    },
+    {
+      "path": "media/webp/wall_breaking.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "b0576bbce7722d890a7313b9e510a29ee416425b",
+      "size": 24352102,
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/blobs/b0576bbce7722d890a7313b9e510a29ee416425b"
+    },
+    {
+      "path": "scripts",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "a7fdc543e7af5dcfc31589408e712a56540c293d",
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/trees/a7fdc543e7af5dcfc31589408e712a56540c293d"
+    },
+    {
+      "path": "scripts/metrics",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "f7a4c4110925d29f44acd2c5011de8dfc51974e9",
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/trees/f7a4c4110925d29f44acd2c5011de8dfc51974e9"
+    },
+    {
+      "path": "scripts/metrics/_outputs.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "94a9e1a37ada2b9ed5a8638806cf653a03733327",
+      "size": 10683,
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/blobs/94a9e1a37ada2b9ed5a8638806cf653a03733327"
+    },
+    {
+      "path": "scripts/metrics/bouncing_ball.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "9363f2324269a9926ab535abaed13bb2874a45df",
+      "size": 11041,
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/blobs/9363f2324269a9926ab535abaed13bb2874a45df"
+    },
+    {
+      "path": "scripts/metrics/foam_bending.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "21bb0a2c5bf51fd3efd9c5d61dc19260daf64025",
+      "size": 78551,
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/blobs/21bb0a2c5bf51fd3efd9c5d61dc19260daf64025"
+    },
+    {
+      "path": "scripts/metrics/foam_stretching.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "9a02a767aecbadaca52e7ea782895cd34611575b",
+      "size": 77970,
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/blobs/9a02a767aecbadaca52e7ea782895cd34611575b"
+    },
+    {
+      "path": "scripts/metrics/newtons_cradle.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "c669eb8eee6358e815bfd64e410a2e0e8111b8a7",
+      "size": 29194,
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/blobs/c669eb8eee6358e815bfd64e410a2e0e8111b8a7"
+    },
+    {
+      "path": "scripts/metrics/nonsmooth_contact.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "c7dec416b8aa9d6a64e97f1b6b05f7f600063734",
+      "size": 12384,
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/blobs/c7dec416b8aa9d6a64e97f1b6b05f7f600063734"
+    },
+    {
+      "path": "scripts/metrics/pendulum.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d78ee0d41435e4dcce3e8a36522ea10705d4f354",
+      "size": 9846,
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/blobs/d78ee0d41435e4dcce3e8a36522ea10705d4f354"
+    },
+    {
+      "path": "scripts/metrics/slope_contact.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "9a16a98d80c68636c624884400a274ff39a0c7c5",
+      "size": 12792,
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/blobs/9a16a98d80c68636c624884400a274ff39a0c7c5"
+    },
+    {
+      "path": "scripts/metrics/slope_slider.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "1656d293c8393f4df3525724e9f456bd7e5ce07a",
+      "size": 12196,
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/blobs/1656d293c8393f4df3525724e9f456bd7e5ce07a"
+    },
+    {
+      "path": "scripts/metrics/textile_bending.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e64a25484e1b44db60b58a31dd9bbcaf444db7fd",
+      "size": 75680,
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/blobs/e64a25484e1b44db60b58a31dd9bbcaf444db7fd"
+    },
+    {
+      "path": "scripts/metrics/textile_flinging.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "f610553f95c8c44aa2f69384cda79fa0e7394692",
+      "size": 78654,
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/blobs/f610553f95c8c44aa2f69384cda79fa0e7394692"
+    },
+    {
+      "path": "scripts/metrics/textile_stretching.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "797a6dc8d0481f398fcde0527f3d1f660ecbfe9c",
+      "size": 85109,
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/blobs/797a6dc8d0481f398fcde0527f3d1f660ecbfe9c"
+    },
+    {
+      "path": "scripts/metrics/turntable.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "7c7cf6382bd47d8548b09375f29d7c3fa6e4a212",
+      "size": 11654,
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/blobs/7c7cf6382bd47d8548b09375f29d7c3fa6e4a212"
+    },
+    {
+      "path": "scripts/simulation",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "bc1117664eb37a9c3da8a0f15bad170940dfd0ab",
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/trees/bc1117664eb37a9c3da8a0f15bad170940dfd0ab"
+    },
+    {
+      "path": "scripts/simulation/genesis",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "4f8d287e0255f145ec14eb8100b9c0967acece6d",
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/trees/4f8d287e0255f145ec14eb8100b9c0967acece6d"
+    },
+    {
+      "path": "scripts/simulation/genesis/bouncing_ball.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "b71f7ecf76e964b6ca95f9e2565c7f6fa3b4b0f3",
+      "size": 8242,
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/blobs/b71f7ecf76e964b6ca95f9e2565c7f6fa3b4b0f3"
+    },
+    {
+      "path": "scripts/simulation/genesis/foam shearing.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d27eabcf4baa083511fe0e175048cc3433640a20",
+      "size": 11177,
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/blobs/d27eabcf4baa083511fe0e175048cc3433640a20"
+    },
+    {
+      "path": "scripts/simulation/genesis/foam twisting.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "bf8fe376b29ab5fc74f2c53ea12c36d9c5278a88",
+      "size": 11197,
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/blobs/bf8fe376b29ab5fc74f2c53ea12c36d9c5278a88"
+    },
+    {
+      "path": "scripts/simulation/genesis/foam_bending.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "b42684237fe7766b2e5b2f6835ba3924963313ae",
+      "size": 11317,
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/blobs/b42684237fe7766b2e5b2f6835ba3924963313ae"
+    },
+    {
+      "path": "scripts/simulation/genesis/foam_stretching.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "dbd69782281752e23fbcbc19beeb8a30748b1f30",
+      "size": 11189,
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/blobs/dbd69782281752e23fbcbc19beeb8a30748b1f30"
+    },
+    {
+      "path": "scripts/simulation/genesis/newtons_cradle.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "17821bb98a8f0ea785038973526ae5f23ea291d8",
+      "size": 8359,
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/blobs/17821bb98a8f0ea785038973526ae5f23ea291d8"
+    },
+    {
+      "path": "scripts/simulation/genesis/nonsmooth_contact.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "1654b0d44b2c4e8a14067813ac1139aee37dca9e",
+      "size": 9415,
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/blobs/1654b0d44b2c4e8a14067813ac1139aee37dca9e"
+    },
+    {
+      "path": "scripts/simulation/genesis/pendulum.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "be6d2a44e29f181754e5e6d063d58357ead9c073",
+      "size": 8115,
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/blobs/be6d2a44e29f181754e5e6d063d58357ead9c073"
+    },
+    {
+      "path": "scripts/simulation/genesis/slope_contact.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "761bb7196d6c74c5ac067e2b2698470dee65999e",
+      "size": 9110,
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/blobs/761bb7196d6c74c5ac067e2b2698470dee65999e"
+    },
+    {
+      "path": "scripts/simulation/genesis/slope_slider.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "c43d0d49f6a3458fae27a7811c9a1a1ff9f36520",
+      "size": 10771,
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/blobs/c43d0d49f6a3458fae27a7811c9a1a1ff9f36520"
+    },
+    {
+      "path": "scripts/simulation/genesis/textile_bending.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "7754d240e72aa6a0002b1980878a96464dd499bb",
+      "size": 12263,
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/blobs/7754d240e72aa6a0002b1980878a96464dd499bb"
+    },
+    {
+      "path": "scripts/simulation/genesis/textile_flinging.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "7bdd5ab99dcbe172cafa11e6dbda4628aae93f4f",
+      "size": 11199,
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/blobs/7bdd5ab99dcbe172cafa11e6dbda4628aae93f4f"
+    },
+    {
+      "path": "scripts/simulation/genesis/textile_stretching.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "8a5ca846d2821716a3f906d9609e03cbbf5635ca",
+      "size": 12284,
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/blobs/8a5ca846d2821716a3f906d9609e03cbbf5635ca"
+    },
+    {
+      "path": "scripts/simulation/genesis/turntable.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "163536f52bb5e6460ba65697fce24247f88952d6",
+      "size": 9549,
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/blobs/163536f52bb5e6460ba65697fce24247f88952d6"
+    },
+    {
+      "path": "scripts/simulation/isaacsim",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "ed3cf408564b5dc2211827ba951e659f66f9c61a",
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/trees/ed3cf408564b5dc2211827ba951e659f66f9c61a"
+    },
+    {
+      "path": "scripts/simulation/isaacsim/bouncing_ball.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "def4b46f75676487af392fd2c3fb0014bdb4105f",
+      "size": 15672,
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/blobs/def4b46f75676487af392fd2c3fb0014bdb4105f"
+    },
+    {
+      "path": "scripts/simulation/isaacsim/foam_bending.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "8c7e0338fd0b3af902bcaa86289c76472948434e",
+      "size": 27633,
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/blobs/8c7e0338fd0b3af902bcaa86289c76472948434e"
+    },
+    {
+      "path": "scripts/simulation/isaacsim/foam_shearing.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "8f1a86d06ab82abb844662290116dbc22370bd63",
+      "size": 27476,
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/blobs/8f1a86d06ab82abb844662290116dbc22370bd63"
+    },
+    {
+      "path": "scripts/simulation/isaacsim/foam_stretching.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "ca0893756426a2d859ab6674085f9db4ec746a9b",
+      "size": 27597,
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/blobs/ca0893756426a2d859ab6674085f9db4ec746a9b"
+    },
+    {
+      "path": "scripts/simulation/isaacsim/foam_twisting.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d6d6080fe28ed5771e7902e8b5360839ac94f7ac",
+      "size": 27639,
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/blobs/d6d6080fe28ed5771e7902e8b5360839ac94f7ac"
+    },
+    {
+      "path": "scripts/simulation/isaacsim/newtons_cradle.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "eb3389e1cc26db918f02ab4b9ee433baddfd5ecd",
+      "size": 17301,
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/blobs/eb3389e1cc26db918f02ab4b9ee433baddfd5ecd"
+    },
+    {
+      "path": "scripts/simulation/isaacsim/nonsmooth_contact.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "493fee9d11a3f9ca90ea75b3d702690abe95a73e",
+      "size": 17949,
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/blobs/493fee9d11a3f9ca90ea75b3d702690abe95a73e"
+    },
+    {
+      "path": "scripts/simulation/isaacsim/pendulum.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "71d15e2bdbf71ad0eff4521f480f8eacbb833ecb",
+      "size": 17217,
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/blobs/71d15e2bdbf71ad0eff4521f480f8eacbb833ecb"
+    },
+    {
+      "path": "scripts/simulation/isaacsim/slope_contact.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "98df3b2f6cb9f63977aed5492ba10a4c561e7501",
+      "size": 15798,
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/blobs/98df3b2f6cb9f63977aed5492ba10a4c561e7501"
+    },
+    {
+      "path": "scripts/simulation/isaacsim/slope_slider.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "4beb2959b9cf800a4c43f2eb41f04eb58f7e74db",
+      "size": 19557,
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/blobs/4beb2959b9cf800a4c43f2eb41f04eb58f7e74db"
+    },
+    {
+      "path": "scripts/simulation/isaacsim/textile_bending.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "42e0f0c1aebc0315f87a64a942275734a88ff0bf",
+      "size": 29056,
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/blobs/42e0f0c1aebc0315f87a64a942275734a88ff0bf"
+    },
+    {
+      "path": "scripts/simulation/isaacsim/textile_flinging.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "53575a965b6e5a7267bbae0fe7ee33f4d28ab8ff",
+      "size": 29014,
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/blobs/53575a965b6e5a7267bbae0fe7ee33f4d28ab8ff"
+    },
+    {
+      "path": "scripts/simulation/isaacsim/textile_stretching.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "8109608e6c39efc4649657a4f392b17d5976fa63",
+      "size": 28047,
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/blobs/8109608e6c39efc4649657a4f392b17d5976fa63"
+    },
+    {
+      "path": "scripts/simulation/isaacsim/turntable.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "467cb0f80c7b7665fa9908ac2ccb348380938789",
+      "size": 19453,
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/blobs/467cb0f80c7b7665fa9908ac2ccb348380938789"
+    },
+    {
+      "path": "scripts/simulation/newton",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "174933d59a031f3ff74e97fc7b8090c606c52a72",
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/trees/174933d59a031f3ff74e97fc7b8090c606c52a72"
+    },
+    {
+      "path": "scripts/simulation/newton/bouncing_ball.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e293bfe31119cba9c07452f638dbfdc8cfc55e14",
+      "size": 15141,
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/blobs/e293bfe31119cba9c07452f638dbfdc8cfc55e14"
+    },
+    {
+      "path": "scripts/simulation/newton/foam_bending.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "f8ab6a2bf6c1f54a1d15127a4f796f1951afaaad",
+      "size": 27591,
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/blobs/f8ab6a2bf6c1f54a1d15127a4f796f1951afaaad"
+    },
+    {
+      "path": "scripts/simulation/newton/foam_shearing.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d269205ecf6074816fb2ebdabc264501d70ce85c",
+      "size": 23722,
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/blobs/d269205ecf6074816fb2ebdabc264501d70ce85c"
+    },
+    {
+      "path": "scripts/simulation/newton/foam_stretching.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "5437528b4facb9a06bcd659521054d703cd4722e",
+      "size": 23736,
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/blobs/5437528b4facb9a06bcd659521054d703cd4722e"
+    },
+    {
+      "path": "scripts/simulation/newton/foam_twisting.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "1f9036ec60c2799a55dd41d5b80ab05558f5a995",
+      "size": 24992,
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/blobs/1f9036ec60c2799a55dd41d5b80ab05558f5a995"
+    },
+    {
+      "path": "scripts/simulation/newton/newtons_cradle.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "7f85b32fc68ea4263bab99c4fe4bd93a27ac2611",
+      "size": 15118,
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/blobs/7f85b32fc68ea4263bab99c4fe4bd93a27ac2611"
+    },
+    {
+      "path": "scripts/simulation/newton/nonsmooth_contact.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "8c10a79a55a9f1dfb5baa5eb9793d7ece10bdad2",
+      "size": 15204,
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/blobs/8c10a79a55a9f1dfb5baa5eb9793d7ece10bdad2"
+    },
+    {
+      "path": "scripts/simulation/newton/pendulum.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "bdffc8dbdecbefbe0eb3849ef579006467e2249a",
+      "size": 14974,
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/blobs/bdffc8dbdecbefbe0eb3849ef579006467e2249a"
+    },
+    {
+      "path": "scripts/simulation/newton/slope_contact.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "ecdcbac8283a5a191a99d522ff0e83ca2e0af8f1",
+      "size": 14908,
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/blobs/ecdcbac8283a5a191a99d522ff0e83ca2e0af8f1"
+    },
+    {
+      "path": "scripts/simulation/newton/slope_slider.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "2e8a7a41b188ab36d2ff661bec67de88689309a9",
+      "size": 22637,
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/blobs/2e8a7a41b188ab36d2ff661bec67de88689309a9"
+    },
+    {
+      "path": "scripts/simulation/newton/textile_bending.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "4d1e89a331d7abf76c3f8f16b73e08528a5781e8",
+      "size": 28322,
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/blobs/4d1e89a331d7abf76c3f8f16b73e08528a5781e8"
+    },
+    {
+      "path": "scripts/simulation/newton/textile_flinging.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "176ba1bf6da7f7de72f2747e3edaf4fc29e9c43c",
+      "size": 28332,
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/blobs/176ba1bf6da7f7de72f2747e3edaf4fc29e9c43c"
+    },
+    {
+      "path": "scripts/simulation/newton/textile_stretching.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "2ba939f0471ecf3332bc52fa7e812a565e8f2b20",
+      "size": 33523,
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/blobs/2ba939f0471ecf3332bc52fa7e812a565e8f2b20"
+    },
+    {
+      "path": "scripts/simulation/newton/turntable.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "fa59726c7b3ff3a3e15197354bcad3b0fb300967",
+      "size": 23499,
+      "url": "https://api.github.com/repos/Sage-PhysicalAI/GAUGE/git/blobs/fa59726c7b3ff3a3e15197354bcad3b0fb300967"
+    }
+  ],
+  "truncated": false
+}

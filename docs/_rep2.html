@@ -1,0 +1,249 @@
+<h2 id="s3"><span class="num">03</span>第一性原理：每一层为什么成立</h2>
+
+<p class="lead">这一节不罗列论文，而是把四个层各自的数学对象写清楚：未知量是什么、方程是什么、解为什么存在、数值上为什么会稳、在 GPU 上怎么映射。看懂这四件事，就能判断可行性，而不是相信“某某论文说行”。</p>
+
+<h3 id="s3-1">3.1　接触的本质：互补条件，不是弹簧</h3>
+
+<p>设位形 <span class="kv">q</span>，接触点对的法向间隙 <span class="kv">g(q)</span>，法向接触力（乘子）<span class="kv">λ<sub>n</sub></span>。刚体不可穿透、接触只能推不能拉、且只在接触时有力，这三件事写成<b>互补条件</b>（Signorini）：</p>
+
+$$
+g(\mathbf q)\ge 0,\qquad \lambda_n\ge 0,\qquad g(\mathbf q)\,\lambda_n=0 .
+$$
+
+<p>把动力学在时间步 <span class="kv">h</span> 上离散（冲量形式），令 <span class="kv">J = ∂g/∂q</span>：</p>
+
+$$
+\mathbf M\,(\mathbf v^{+}-\mathbf v^{-})=\mathbf f_{\text{ext}}\,h+\mathbf J^{\top}\boldsymbol\lambda ,
+\qquad
+\mathbf v^{*}=\mathbf v^{-}+h\,\mathbf M^{-1}\mathbf f_{\text{ext}} .
+$$
+
+<p>代入间隙速度 <span class="kv">ġ = J v<sup>+</sup></span>，得到标准 LCP：</p>
+
+$$
+0\le \boldsymbol\lambda\ \perp\ \mathbf w+\mathbf A\boldsymbol\lambda\ \ge 0,
+\qquad
+\mathbf A=\mathbf J\mathbf M^{-1}\mathbf J^{\top},\quad
+\mathbf w=\mathbf J\mathbf v^{*}.
+$$
+
+<div class="callout blue">
+  <div class="t">为什么这个式子决定了可行性</div>
+  <p style="margin:6px 0"><b>A 是 Delassus 矩阵</b>。因为 M 对称正定，A 必然半正定，所以 LCP 至少有一个解（存在性）。若接触约束线性无关，A 正定，解唯一。多解只出现在冗余约束/奇异位形（Painlevé 型），工程上可用正则化或约束筛选处理。这就是“接触问题可解”的数学根据，也是 PGS/Newton/ADMM 都合法的原因。</p>
+</div>
+
+<p>MuJoCo 的软约束不是解上面的 LCP，而是把互补条件换成<b>阻抗律</b>：</p>
+
+$$
+\lambda_n \;=\; k\,g_{\text{pen}},\qquad k=\frac{m_{\text{eff}}}{\tau^{2}},\qquad b=\frac{2\zeta m_{\text{eff}}}{\tau},
+$$
+
+<p>再由 <code>solimp</code> 对 k、b 做随穿透变化的限幅。问题在于：<span class="kv">m<sub>eff</sub></span> 在关节链上不是常数，<span class="kv">solimp</span> 的限幅又让 k 随 g 变，于是“τ 到刚度”的映射既不解析也不线性——这正是 §2.1 实测误差 246% 与 26 kN/m 上限的来源。</p>
+
+<h3 id="s3-2">3.2　Barrier：把约束变成势能，刚度退化为数值参数</h3>
+
+<p>IPC 类方法把“不可穿透”写成定义在可行域 <span class="kv">0 &lt; d &lt; d̂</span> 上的障碍势：</p>
+
+$$
+b(d)=-\kappa\,(d-\hat d)^{2}\ln\!\frac{d}{\hat d},
+\qquad 0<d<\hat d,
+$$
+
+<p>其中 <span class="kv">d</span> 是点-三角形/边-边的距离，<span class="kv">d̂</span> 是激活距离。对 d 求导得到接触力：</p>
+
+$$
+\lambda(d)=-\frac{\partial b}{\partial d}
+=\kappa\,(d-\hat d)\left[\,2\ln\frac{d}{\hat d}+1-\frac{\hat d}{d}\,\right].
+$$
+
+<p>三个性质决定了它为什么好用：</p>
+<ul>
+  <li><b>在 d̂ 处力和能量都为 0</b>：b(d̂)=0，b′(d̂)=0，接触是 C² 光滑进入的，没有开关跳变；</li>
+  <li><b>d→0⁺ 时 λ→∞</b>：方括号趋于 −∞，乘积为正无穷，所以只要线搜索不越界，就<b>严格不穿透</b>；</li>
+  <li><b>κ 不是物理刚度</b>：平衡时接触力由外力决定，κ 只决定“离 d̂ 多远”（即数值穿透深度）。κ 越大越接近硬接触，但条件数越差——它是精度/条件数的旋钮，不是材料参数。</li>
+</ul>
+
+<p>平衡方程变成无约束最小化：</p>
+
+$$
+\nabla_{\mathbf q}E(\mathbf q)+\mathbf J^{\top}\boldsymbol\lambda(d(\mathbf q))=0,
+\qquad
+\mathbf H=\nabla^2 E+\mathbf J^{\top}\,\mathrm{diag}\!\left(\frac{\partial \lambda}{\partial d}\right)\mathbf J \succ 0 .
+$$
+
+<p>Hessian 在可行域内正定（b″&gt;0），所以 Newton/PCG 可以直接用；再配 IPC 的 CCD（连续碰撞检测）给出不穿透的最大步长，线搜索只在这个步长内走。GPU 映射也直接：每个接触对算 b、∇b、∇²b，scatter-add 到全局残差/Hessian，和 Warp 现有的 <code>atomic_add</code> 同构。</p>
+
+<div class="callout">
+  <div class="t">可行性判断</div>
+  <p style="margin:6px 0">barrier 是四层里<b>数学最干净、代码最现成</b>的一层：<code>pip install ipctk</code> 当天能跑 2D 原型；3–4 人周可接进 Newton 的 SolverBase。风险是 κ 大时病态与 CCD 成本，都有成熟对策（自适应 κ、broadphase 剪枝）。</p>
+</div>
+
+<h3 id="s3-3">3.3　摩擦：锥约束、粘滑，以及顶刊也没有的 pre-sliding</h3>
+
+<p>法向之外，切向力被库仑锥约束：</p>
+
+$$
+\boldsymbol\lambda_t\in\mathcal C(\lambda_n)=\{\,\boldsymbol\lambda_t:\|\boldsymbol\lambda_t\|\le \mu\lambda_n\,\},
+$$
+
+<p>滑移时取最大耗散方向，粘住时切向速度为零：</p>
+
+$$
+\|\boldsymbol\lambda_t\|<\mu\lambda_n\ \Rightarrow\ \mathbf v_t=0,
+\qquad
+\|\boldsymbol\lambda_t\|=\mu\lambda_n\ \Rightarrow\ \boldsymbol\lambda_t=-\mu\lambda_n\frac{\mathbf v_t}{\|\mathbf v_t\|}.
+$$
+
+<p>把摩擦也写成势（IPC 的 lagged friction potential），可以让摩擦力的 Hessian 对称，从而和 barrier 共用同一个 Newton 求解器；但它是<b>率无关、无历史变量</b>的：</p>
+
+$$
+\boldsymbol\lambda_t=\mu\lambda_n\,\nabla_{\mathbf u_t}\psi(\|\mathbf u_t\|).
+$$
+
+<p>真实的装配预紧有<b>部分滑移（pre-sliding）</b>：切向力随微位移先弹性上升、再屈服，卸载有滞回。这需要状态变量，例如 Bouc–Wen：</p>
+
+$$
+\lambda_t=k_t\,(u_t-z),\qquad
+\dot z=\dot u_t\left[\,1-\operatorname{sgn}(\lambda_t z)\left|\frac{z}{z_s}\right|^{n}\,\right].
+$$
+
+<p>六族调研的结论是：<b>A 族 5 个方法全都没有这个状态变量</b>（Kratos 只有 pure-slip 开关，Liang 是正则化 penalty，IPC 是 lagged 势）。这不是缺陷，而是<b>可发表的自研点</b>：把 1D Bouc–Wen/Boubaker 层挂到摩擦律接口，在 ALM/Newton 迭代里做 return mapping，工作量约 3–4 人日。</p>
+
+<h3 id="s3-4">3.4　颗粒：Drucker–Prager 加黏聚，再叠加 μ(I)</h3>
+
+<p>干砂、湿粉、药粉的统一描述是压力相关的屈服面。Drucker–Prager（DP）：</p>
+
+$$
+q\le \mu\,p+q_c,\qquad
+q=\sqrt{\tfrac32\,\mathbf s:\mathbf s},\qquad
+p=-\tfrac13\operatorname{tr}\boldsymbol\sigma,
+$$
+
+<p>其中 <span class="kv">q<sub>c</sub></span> 是黏聚力（q<sub>c</sub>=0 退化为干砂）。Newton 的 implicit MPM 已经有 <code>yield_pressure / tensile_yield_ratio / yield_stress</code> 三元组，调研核实它与 DP 的 <span class="kv">(μ, q<sub>c</sub>)</span> 参数化<b>语义等价</b>——所以加黏聚不是重写求解器，而是加三个标量。</p>
+
+<p>率相关性用惯性数 <span class="kv">I</span> 描述：</p>
+
+$$
+I=\frac{d_g\,\dot\gamma}{\sqrt{p/\rho_s}},
+\qquad
+\mu(I)=\mu_1+\frac{\mu_2-\mu_1}{1+I_0/I},
+$$
+
+<p>准静态 <span class="kv">I→0</span> 时 μ→μ<sub>1</sub>，快速流动时 μ→μ<sub>2</sub>。为避免 <span class="kv">p→0</span> 时 I 奇异，用平移压力 <span class="kv">p̄ = p+q<sub>c</sub>/μ<sub>1</sub></span>。含水率的工程代理是软化：</p>
+
+$$
+q_c=q_c^{0}\,e^{-\xi\,\varepsilon^{ps}} .
+$$
+
+<p><b>数值上为什么可行</b>：屈服判据变成 <span class="kv">q ≤ μ(I) p + q<sub>c</sub></span>，其中 μ(I) 依赖上一步的 <span class="kv">γ̇</span>。返回映射仍是径向返回，只是 μ 从常数变成标量函数；每个粒子做 1–3 次标量 Newton 迭代即可收敛，Warp 里就是固定次数的 <code>for</code> 循环，不存在线程发散问题。</p>
+
+<div class="figure">
+  <img src="figures/rep_dp.svg" alt="Drucker-Prager yield surfaces and mu(I) curve">
+  <figcaption><b>图 2</b>（a）黏聚力把 DP 锥在 q 轴上平移 q<sub>c</sub>；三个 q<sub>c</sub> 对应干砂/湿粉/高黏粉。（b）μ(I) 从 μ<sub>1</sub> 单调过渡到 μ<sub>2</sub>，把“越快越摩擦”写进本构。</figcaption>
+</div>
+
+<h3 id="s3-5">3.5　金属：J2 返回映射与相场损伤</h3>
+
+<p>金属成形的核心是 J2 塑性。屈服函数与径向返回：</p>
+
+$$
+f=\sqrt{\tfrac32\|\mathbf s\|^{2}}-\sigma_y(\bar\varepsilon^{p})\le 0,
+\qquad
+\Delta\gamma=\frac{q^{\text{trial}}-\sigma_y(\bar\varepsilon^{p})}{3G+H},
+$$
+
+$$
+\mathbf s^{n+1}=\left(1-\frac{3G\,\Delta\gamma}{q^{\text{trial}}}\right)\mathbf s^{\text{trial}},
+\qquad
+\bar\varepsilon^{p,\,n+1}=\bar\varepsilon^{p,\,n}+\Delta\gamma .
+$$
+
+<p>一致切线（consistent tangent）保证 Newton 二次收敛；Warp 里是一个 <code>wp.func</code>，输入应变增量、输出应力与 6×6 切线。工作量 3.5 人周，验收标准明确：单轴、纯剪、循环滞回、回弹角误差 &lt;5%。</p>
+
+<p>损伤/断裂用 AT2 相场：</p>
+
+$$
+G_c\left(\frac{d}{\ell}-\ell\,\Delta d\right)=2(1-d)\,\psi_0^{+},
+$$
+
+<p>与弹性方程交错求解（staggered）。它的价值是让 <span class="kv">G<sub>c</sub></span>、<span class="kv">ℓ</span> 可以被梯度标定，而不是试错；代价是第二个标量场与 CFL 约束。工作量约 5 人周，放在第二年。</p>
+
+<h3 id="s3-6">3.6　降阶：POD 的误差界、ECM 的抽样、HHR 的对偶基</h3>
+
+<p>全阶快照矩阵 <span class="kv">X∈ℝ<sup>n×N</sup></span> 做 SVD，取前 r 个左奇异向量 <span class="kv">Φ<sub>r</sub></span>，Galerkin 投影得到 <span class="kv">K<sub>r</sub>=Φ<sub>r</sub><sup>⊤</sup>KΦ<sub>r</sub></span>。投影误差有硬界：</p>
+
+$$
+\|u-u_r\|_2\;\le\;\sqrt{\sum_{i>r}\sigma_i^{2}} .
+$$
+
+<p>但 Galerkin ROM 仍要装配 <span class="kv">K<sub>r</sub></span>，如果每次都要遍历所有单元，加速比会被“装配”吃掉。ECM（经验 cubature）只选 m 个积分点并给非负权重：</p>
+
+$$
+\boldsymbol\alpha=\arg\min_{\boldsymbol\alpha\ge 0}\left\|\mathbf K-\sum_{i\in S}\alpha_i\,\mathbf K_i\right\|_F,
+$$
+
+<p>于是单步成本从 O(n<sub>elem</sub>) 降到 O(m)。典型 m/n<sub>elem</sub> 是 1–5%，理论上给 20–100× 加速（图 3b 是理想上限，不是实测）。</p>
+
+<div class="figure">
+  <img src="figures/rep_rom.svg" alt="POD tail bound and hyper-reduction speedup ceiling">
+  <figcaption><b>图 3</b>（a）POD 尾部误差随维数下降，可据此选 r 满足 10⁻³。（b）超降阶的理想加速比与选点数成反比；实际会被稀疏装配与接触搜索打折。<b>两图均为示意</b>，不是本机测量。</figcaption>
+</div>
+
+<p>接触 ROM 难在乘子：压力场不光滑、接触斑会移动。HHR 的做法是给乘子单独一组对偶基，并把对偶基限制在 RID（reduced integration domain）上，保持 inf-sup：</p>
+
+$$
+\inf_{\mu_h}\sup_{v_h}\frac{b(\mu_h,v_h)}{\|\mu_h\|\,\|v_h\|}\ \ge\ \beta>0,
+$$
+
+<p>误差满足 Céa 型界。这是唯一同时处理接触与降阶的路线，但没有公开代码，工作量约 7 人周（MVP 20 人日）。<b>建议在 ECM 与 ADMM 跑通后再做</b>，不作为第一年的关键路径。</p>
+
+<h3 id="s3-7">3.7　耦合：ADMM 为什么比 preCICE 更适合主循环</h3>
+
+<p>把多求解器写成一致性问题：</p>
+
+$$
+\min_{x,z}\ f(x)+g(z)\quad \text{s.t.}\quad Ax+Bz=c,
+$$
+
+<p>增广拉格朗日乘子法（ADMM）交替更新：</p>
+
+$$
+x^{k+1}=\arg\min_x f(x)+\frac{\rho}{2}\|Ax+Bz^{k}-c+u^{k}\|^{2},
+$$
+$$
+z^{k+1}=\arg\min_z g(z)+\frac{\rho}{2}\|Ax^{k+1}+Bz-c+u^{k}\|^{2},
+\qquad
+u^{k+1}=u^{k}+\rho\,(Ax^{k+1}+Bz^{k+1}-c).
+$$
+
+<p>凸问题上 ADMM 以 O(1/k) 收敛；接触是非凸的，理论上只保证不动点，工程上靠阻尼、有限迭代与 proxy rewind（子步失败回滚到一致状态）保证稳定。Newton 的 <code>SolverCoupledADMM</code> 已经把跨求解器接触、回滚、有效质量做完了（约 4.4k 行），官方例子就是 MuJoCo+VBD、MuJoCo+MPM。</p>
+
+<p>对比 preCICE：它是分区耦合框架，交换延迟在毫秒量级，隐式耦合靠 IQN-ILS 迭代与回滚；这与 ADMM 的 proxy rewind 语义冲突，放进 1 kHz 主循环会吃掉实时预算。因此定位应是“厂商求解器网关”（Abaqus/CalculiX），不是主步进。</p>
+
+<div class="figure">
+  <img src="figures/rep_admm.svg" alt="ADMM coupling architecture">
+  <figcaption><b>图 4</b>　耦合层结构：两个求解器各自局部更新，对偶量 u 在界面回灌；ρ 只影响收敛速度，不影响解。</figcaption>
+</div>
+
+<h3 id="s3-8">3.8　校准：把“参数”变成“测量”</h3>
+
+<p>四个层的参数最终都要从实验反演。统一写成：</p>
+
+$$
+\min_{\boldsymbol\theta}\ \sum_{k}\left\|\,\mathbf y_k^{\text{sim}}(\boldsymbol\theta)-\mathbf y_k^{\text{exp}}\,\right\|^{2},
+\qquad
+\boldsymbol\theta=\{K,\mu,q_c,\mu_1,\mu_2,\sigma_y,\boldsymbol\Phi_r\}.
+$$
+
+<p>难点不是优化，而是<b>可辨识性</b>：K 与 μ 在力-位移曲线上强相关，只做一次压入无法分开；必须设计探针（法向加载 + 切向滑动 + 卸载）让 Fisher 信息矩阵满秩。校准层的产出不是“一组参数”，而是<b>参数 + 置信区间 + 实验设计</b>。这也让论文有了“可复现的标定协议”，而不是“我们调出了好结果”。</p>
+
+<h4>数学可行性小结</h4>
+<table>
+  <tr><th>层</th><th>数学对象</th><th>适定性</th><th>稳定性条件</th><th>GPU 映射</th><th>TRL</th></tr>
+  <tr><td>barrier 接触</td><td>无约束势能最小化</td><td>Hessian 正定（可行域内）</td><td>CCD + 线搜索；κ 自适应</td><td>per-contact 核，scatter-add</td><td>7（有 MIT 库）</td></tr>
+  <tr><td>黏聚 μ(I)</td><td>DP 返回映射</td><td>标量方程，单调</td><td>p→0 正则化；1–3 次局部 Newton</td><td>per-particle 固定循环</td><td>6（公式齐全）</td></tr>
+  <tr><td>J2 塑性</td><td>径向返回</td><td>凸屈服面，唯一</td><td>一致切线；小应变假设</td><td>per-quadrature 点</td><td>8（教科书）</td></tr>
+  <tr><td>ECM 降阶</td><td>NNLS 选点</td><td>凸，唯一</td><td>SPD 检查；选点更新频率</td><td>稠密小矩阵</td><td>6（有公式无许可）</td></tr>
+  <tr><td>HHR 接触 ROM</td><td>鞍点问题</td><td>需 inf-sup</td><td>RID 重建；对偶基富化</td><td>稠密小矩阵</td><td>4（无代码）</td></tr>
+  <tr><td>ADMM 耦合</td><td>增广拉格朗日</td><td>凸：O(1/k)；非凸：不动点</td><td>阻尼、rewind、ρ 调节</td><td>已有实现</td><td>8（在树内）</td></tr>
+</table>

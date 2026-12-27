@@ -1,0 +1,51 @@
+{
+  "model": "peg4_proxy_72gon",
+  "clearance_mm": 0.104,
+  "results": [
+    {
+      "offset_mm": 0.06,
+      "speed_mm_s": 5.0,
+      "dt": 0.0001,
+      "final_z_mm": -3.0048077677333436,
+      "depth_mm": 3.0048077677333436,
+      "max_penetration_um": 0.0,
+      "max_contact_force_n": 0.0,
+      "mean_contact_force_n": 0.0,
+      "jam": false,
+      "jam_time_s": null,
+      "inserted_at_s": 2.5015,
+      "strict_success": true,
+      "ncon_final": 0
+    },
+    {
+      "offset_mm": 0.08,
+      "speed_mm_s": 5.0,
+      "dt": 0.0001,
+      "final_z_mm": -3.0048077677333436,
+      "depth_mm": 3.0048077677333436,
+      "max_penetration_um": 0.0,
+      "max_contact_force_n": 0.0,
+      "mean_contact_force_n": 0.0,
+      "jam": false,
+      "jam_time_s": null,
+      "inserted_at_s": 2.5015,
+      "strict_success": true,
+      "ncon_final": 0
+    },
+    {
+      "offset_mm": 0.1,
+      "speed_mm_s": 5.0,
+      "dt": 0.0001,
+      "final_z_mm": -3.0048077677333436,
+      "depth_mm": 3.0048077677333436,
+      "max_penetration_um": 0.0,
+      "max_contact_force_n": 0.0,
+      "mean_contact_force_n": 0.0,
+      "jam": false,
+      "jam_time_s": null,
+      "inserted_at_s": 2.5015,
+      "strict_success": true,
+      "ncon_final": 0
+    }
+  ]
+}

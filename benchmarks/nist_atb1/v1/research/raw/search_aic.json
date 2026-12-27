@@ -1,0 +1,55 @@
+{
+ "success": true,
+ "data": {
+  "web": [
+   {
+    "url": "https://www.reddit.com/r/robotics/comments/1rj9yvn/intrinsic_ai_for_industry_challenge_toolkit_has/",
+    "title": "Intrinsic AI for Industry Challenge Toolkit has Dropped -- Full cable ...",
+    "description": "The AI for Industry Challenge was an open competition for developers and roboticists who want to tackle some of the hardest, high-impact problems that exist in ...",
+    "position": 1
+   },
+   {
+    "url": "https://www.intrinsic.ai/events/ai-for-industry-challenge",
+    "title": "AI for Industry Challenge",
+    "description": "The AI for Industry Challenge was an open competition for developers and roboticists who want to tackle some of the hardest, high-impact problems that exist in ...",
+    "position": 2
+   },
+   {
+    "url": "https://www.intrinsic.ai/blog/posts/ai-for-industry-challenge",
+    "title": "Robotics is hard - it's much easier when 5000 developers ...",
+    "description": "# Events\n## Robotics is hard - it’s much easier when 5,000 developers get involved\n### Congratulations to the winners of the $180,000 prize pool\nThe final-stage real workcell test involved successfully identifying common cable connectors (such as standard connector (SC) and small form-factor pluggable (SFP)) and their location, picking them up, moving them to the right ports on a taskboard (akin to a server tray or motherboard) and delicately but securely inserting them into their ports with a Universal Robot UR5e.\n\n### The powerful practicality of AI and combinable capabilities\nThe winning team Flex, a group of researchers from Michigan, used a lateral swinging SC cable insertion strategy that self-aligns the connector with the port before insertion.",
+    "position": 3
+   },
+   {
+    "url": "https://huggingface.co/datasets/shu4dev/aic-cable-insertion_sample",
+    "title": "shu4dev/aic-cable-insertion_sample · Datasets at ...",
+    "description": "This dataset contains teleoperated demonstrations of cable insertion tasks recorded from the AIC Gazebo simulation environment as ROS 2 bag files (.mcap), ...",
+    "position": 4
+   },
+   {
+    "url": "https://www.intrinsic.ai/ai-for-industry-challenge/rules",
+    "title": "AI for Industry Challenge Rules",
+    "description": "# Events\nThe **Intrinsic AI for Industry Challenge** (the “ **Challenge**”) is a skill Challenge where entrants must form Teams (defined below) and develop a visual-sensory-motor policy and robotics application for flexible cable manipulation and insertion tasks (the “ **Submission(s)**”) **.**",
+    "position": 5
+   },
+   {
+    "url": "https://www.youtube.com/watch?v=WgTpmSSu1O4",
+    "title": "The AI For Industry Challenge",
+    "description": "Intrinsic is hosting the AI For Industry Challenge, an open competition for robotics. Sign ups are open now. In the video, I talk about some ...",
+    "position": 6
+   },
+   {
+    "url": "https://www.instagram.com/p/DgdsQO-Bws3/",
+    "title": "solved for dexterous cable insertion with Physical AI over ...",
+    "description": "Meet one of the top ten finalists for the AI for Industry Challenge - a global competition empowering developers to solve for dexterous cable ...",
+    "position": 7
+   },
+   {
+    "url": "https://datameister.ai/blog/intrinsic-ai-for-industry-challenge-qualifying-first/",
+    "title": "Datameister #1 in Intrinsic's robotic-manipulation qualifier",
+    "description": "# Datameister #1 in Intrinsic's robotic-manipulation challenge qualifier\nThe challenge is a cable-insertion benchmark in simulation, run by Intrinsic with Open Robotics, Google DeepMind, and NVIDIA on the evaluation committee.\n\nThe skill on test is **precision cable insertion** for electronics assembly: a Universal Robots UR5e cobot with three wrist-mounted cameras and a force-torque sensor picks flexible cables and inserts connectors into a server-tray workcell.\n\nApplications: cable assembly and connector insertion for electronics manufacturing, deformable-object manipulation, server-tray wiring, manipulation skill catalog for industrial robotics integrators.\n\n![Cover: a UR5e arm with a Robotiq gripper holds an orange-jacketed cable connector above a server-tray fixture in the simulation used by the Intrinsic AI for Industry Challenge.](https://datameister.ai/blog/intrinsic-ai-for-industry-challenge-qualifying-first/cable-insertion-gazebo-thumb.png)_Our entry to the AIC: a Universal Robots UR5e inserting cables into a server-tray fixture, scored on success, precision, safety, and cycle time. (source: Datameister)_\n\nCables and connectors are not. Intrinsic ran the AI for Industry Challenge to attack exactly that bottleneck, with a $180,000 prize pool and a benchmark that anyone could enter.\n\n## What the AI for Industry Challenge is\n- **Qualification (March 2 to mid-May 2026):** train and submit a cable-insertion model evaluated in simulation. Roughly 2.5 months. Around 160 teams entered. We just passed this phase.\n\n## The skill on test: precision cable insertion\nThe skill the AIC measures is what Datameister calls **precision cable insertion** for electronics assembly. The task is to pick flexible cables and insert their connectors into a server-tray fixture, generalising across plug types and port configurations.\n\n![Animation: the simulation of our entry. The UR5e arm picks a cable from the workcell and inserts the connector into the server-tray fixture, with the wrist cameras streaming the scene that drives perception.](https://datameister.ai/blog/intrinsic-ai-for-industry-challenge-qualifying-first/cable-insertion-gazebo.gif)_Our entry running the precision cable-insertion task end to end._\n\nSubmissions are scored by an automated pipeline on four criteria, per [the challenge rules](https://www.intrinsic.ai/events/ai-for-industry-challenge): task success (a binary per insertion), precision (how close the connector lands to its target), safety (penalties for collisions, excessive forces, and excessive jerk on cables or connectors), and efficiency (cycle time for the full set of inserts).\n\n## How we approached precision cable insertion\nCable insertion is genuinely a collection of distinct sub-problems, each with its own properties and its own active state of the art.\n\nOur entry composed a sequence of step-specific policies on top of the DM Library, with each step picking the right tool for that step.\n\nFour things made three weeks possible:\n\n- **We started from production-grade primitives.** The perception and 3D-AI building blocks in our DM Library have been live and battle-tested across customer projects for years. We did not have to build a perception stack from scratch under tournament time pressure. We composed on top of one.\n\n## Working with us\nPrecision cable insertion is one skill in a growing catalog we build for European robotics integrators, on standardized off-the-shelf hardware (the UR5e here, Franka and AGIBOT elsewhere).",
+    "position": 8
+   }
+  ]
+ }
+}

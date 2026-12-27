@@ -1,0 +1,367 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>决策文档：计算力学顶刊方法 → Newton 工业框架</title><style>
+:root{--ink:#0f172a;--muted:#64748b;--line:#e2e8f0;--green:#76b900}
+body{margin:0;background:#fff;color:var(--ink);font-family:"Noto Serif CJK SC",Georgia,serif;line-height:1.8}
+main{max-width:900px;margin:0 auto;padding:56px 28px 100px}
+h1{font-size:34px;line-height:1.3;border-bottom:2px solid var(--ink);padding-bottom:18px}
+h2{font-size:25px;margin:52px 0 10px;border-top:1px solid var(--line);padding-top:14px}
+h3{font-size:19px;margin:30px 0 8px}
+table{width:100%;border-collapse:collapse;margin:18px 0;font-family:system-ui,"Noto Sans CJK SC",sans-serif;font-size:13.5px}
+th,td{border-bottom:1px solid var(--line);padding:8px 9px;text-align:left;vertical-align:top}
+th{background:#f8fafc}
+code{font-family:Consolas,monospace;font-size:.88em;background:#f1f5f9;padding:1px 5px;border-radius:4px}
+pre{background:#0f172a;color:#e2e8f0;padding:16px 18px;border-radius:10px;overflow-x:auto;font-size:13px}
+pre code{background:none;color:inherit;padding:0}
+blockquote{border-left:4px solid var(--green);background:#f2f9e8;margin:18px 0;padding:10px 16px;color:#334155}
+a{color:#1f6feb}
+</style></head>
+<body><main><h1 id="newton">决策文档：用计算力学顶刊方法把 Newton 变成工业可用的仿真框架</h1>
+<p>日期：2026-12-12　｜　调研范围：CMAME / IJNME / Computational Mechanics / ACME / JCP，2022–2026，优先有公开代码
+证据文件：<code>A_contact.md</code>、<code>B_rom.md</code>、<code>C_granular.md</code>、<code>D_material.md</code>、<code>E_geometry.md</code>、<code>F_frameworks.md</code>（同目录）</p>
+<hr />
+<h2 id="0">0. 一句话结论</h2>
+<p>Newton 不缺求解器数量，缺的是<strong>三个可插拔的物理插槽</strong>和一个<strong>校准层</strong>：</p>
+<ol>
+<li><strong>接触界面</strong>：点接触 + 软约束（solref）→ barrier / mortar / 样条界面；</li>
+<li><strong>材料闭合</strong>：Drucker–Prager 三元组 → 黏聚 + μ(I) + J2 塑性 + 相场损伤；</li>
+<li><strong>降阶后端</strong>：全阶 → ECM/HHR，让参数标定、RL、MPC 能在毫秒级 rollout；</li>
+<li><strong>校准层</strong>：把 K、μ、q_c、ROM 参数从 F/T 与料性实验里反演出来，而不是手调。</li>
+</ol>
+<p>推荐的“通用框架”不是新写一个求解器，而是把上述四层做成 <strong>Newton 的公共接口</strong>：
+任何求解器（MuJoCo / XPBD / VBD / MPM / Kamino）都消费同一个接触能量/约束接口，
+任何材料闭合都是 Warp <code>wp.func</code> 模块，ROM 是一个 <code>SolverBase</code> 后端，用现有
+<code>SolverCoupledADMM</code> 耦合。这样“通用性”来自接口，而不是来自再造引擎。</p>
+<p>同时必须先承认一个实测事实：<strong>现有接触参数不是物理量</strong>。在本机 dt=1 ms、默认 solimp 下，
+MuJoCo 接触刚度实测上限约 <strong>26 kN/m</strong>；目标 5 kN/m 时解析映射误差 &gt;200%，
+用探针标定后才能到 0.0%。这是“校准层”必须存在的直接证据。</p>
+<hr />
+<h2 id="1">1. 六族调研的共识</h2>
+<table>
+<thead>
+<tr>
+<th>族</th>
+<th>最强候选</th>
+<th>代码/许可</th>
+<th>工作量</th>
+<th>对应缺口</th>
+<th>证据</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A 接触</td>
+<td>IPC Toolkit（barrier + lagged 摩擦势）</td>
+<td>MIT，<code>pip install ipctk</code></td>
+<td>3–4 人周</td>
+<td>#1 接触斑、#4 刚度非物理</td>
+<td>A+</td>
+</tr>
+<tr>
+<td>A 接触</td>
+<td>Liang CMAME 2024 MPM mortar + barrier</td>
+<td><strong>NO CODE</strong>（仓库仅动画）</td>
+<td>5–6 人周</td>
+<td>#1、MPM 点碰撞</td>
+<td>A</td>
+</tr>
+<tr>
+<td>A 接触</td>
+<td>Kratos mortar STS + ALM</td>
+<td>BSD 变体（广告条款），维护模式</td>
+<td>5–7 人周</td>
+<td>装配预紧、弱形式</td>
+<td>A-</td>
+</tr>
+<tr>
+<td>B 降阶</td>
+<td>ECM/CECM 超降阶积分</td>
+<td>有仓库但<strong>无 LICENSE</strong></td>
+<td>2 人周</td>
+<td>内力开销</td>
+<td>B</td>
+</tr>
+<tr>
+<td>B 降阶</td>
+<td>HHR（接触 + 降阶）</td>
+<td><strong>NO CODE</strong>（CEA 内部）</td>
+<td>7 人周（MVP 20 人日）</td>
+<td>唯一接触 ROM</td>
+<td>A-</td>
+</tr>
+<tr>
+<td>B 降阶</td>
+<td>pyMOR 参数化外壳</td>
+<td>BSD-2，活跃</td>
+<td>4 人周</td>
+<td>参数化 rollout</td>
+<td>A</td>
+</tr>
+<tr>
+<td>C 颗粒</td>
+<td>Matter：黏聚 DP + μ(I)</td>
+<td>GPL-3.0</td>
+<td>2.2 人周</td>
+<td>MPM 无黏聚/率相关</td>
+<td>A-</td>
+</tr>
+<tr>
+<td>C 颗粒</td>
+<td>SudoDEM 滚动阻力 + 形状</td>
+<td>GPL-3.0（已归档）</td>
+<td>1.5 人周</td>
+<td>堆积角偏低</td>
+<td>B</td>
+</tr>
+<tr>
+<td>C 颗粒</td>
+<td>LAMMPS JKR/DMT → q_c 标定</td>
+<td>GPL-2.0</td>
+<td>1.5 人周</td>
+<td>参数来源</td>
+<td>B</td>
+</tr>
+<tr>
+<td>D 材料</td>
+<td>J2 返回映射 + AD 一致切线</td>
+<td>自写（公式 + JAX-FEM 思路）</td>
+<td>3.5 人周</td>
+<td>无金属塑性</td>
+<td>A-</td>
+</tr>
+<tr>
+<td>D 材料</td>
+<td>SymPolyNN 屈服面符号回归</td>
+<td>MIT</td>
+<td>2 人周</td>
+<td>参数标定</td>
+<td>B</td>
+</tr>
+<tr>
+<td>D 材料</td>
+<td>可微相场损伤（PhAST 式）</td>
+<td>MIT</td>
+<td>5 人周</td>
+<td>无损伤/断裂</td>
+<td>B</td>
+</tr>
+<tr>
+<td>E 几何</td>
+<td>G+Smo GPTS 界面层（自研轻量版）</td>
+<td>MPL-2.0</td>
+<td>3–4 人周（2D）/5–6（3D）</td>
+<td>CAD 保真接触</td>
+<td>B+</td>
+</tr>
+<tr>
+<td>E 几何</td>
+<td>Das &amp; Gautam 自适应接触富集</td>
+<td><strong>NO CODE</strong></td>
+<td>+2 人周</td>
+<td>只在接触斑加密</td>
+<td>B</td>
+</tr>
+<tr>
+<td>F 耦合</td>
+<td>扩展现有 <code>SolverCoupledADMM</code></td>
+<td>进程内，无新依赖</td>
+<td>8–10 人日</td>
+<td>界面一致性</td>
+<td>A</td>
+</tr>
+<tr>
+<td>F 耦合</td>
+<td>Chrono / DEM-Engine 粉体协处理器</td>
+<td>BSD-3，GPU</td>
+<td>8–12 人日（原型）</td>
+<td>粉体形状/滚阻</td>
+<td>A-</td>
+</tr>
+<tr>
+<td>F 耦合</td>
+<td>preCICE 厂商求解器网关</td>
+<td>LGPL-3.0</td>
+<td>1–2 人周</td>
+<td>Abaqus/CalculiX 接入</td>
+<td>A</td>
+</tr>
+</tbody>
+</table>
+<p><strong>共识 1：耦合层不要重造。</strong> Newton 的 <code>SolverCoupledADMM</code> 已经处理了跨求解器接触、
+proxy 回滚和有效质量；官方 example 就是 MuJoCo+VBD+ADMM、MuJoCo+MPM。把 deal.II/MFEM
+编进 Warp 进程（25–40 人日，每子迭代过 PCIe）不划算；preCICE 的 ms 级交换只适合
+“厂商模型验收/标定”网关，不能进 1 kHz 主循环。</p>
+<p><strong>共识 2：最便宜的三个动作是参数级/能量级，不是架构级。</strong>
+IPC barrier（能量项）、Matter 的 3 个标量（q_c、μ1/μ2、ω）、ECM 选点（积分权重），
+都不需要新求解器架构，合计约 7–8 人周，却能分别解决接触刚度饱和、粉体黏聚、
+内力开销三个最痛的点。</p>
+<p><strong>共识 3：真正缺的东西，顶刊里也没有现成代码。</strong>
+- 带状态变量的 <strong>pre-sliding 记忆</strong>（Bouc-Wen/Boubaker 类）：A 族 5 个方法全无；
+- <strong>HHR 接触降阶</strong>：无公开代码；
+- <strong>IGA 接触</strong>：只有 G+Smo 一条线可核实，且 contact 路径仍需下载 tarball 确认（UNVERIFIED）。</p>
+<p>这三项是自研空间，也是博士论文的 novelty 所在。</p>
+<hr />
+<h2 id="2">2. 分歧与裁决</h2>
+<table>
+<thead>
+<tr>
+<th>分歧</th>
+<th>一方</th>
+<th>另一方</th>
+<th>裁决</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>先做接触还是先做 ROM</td>
+<td>接触组：IPC 3–4 周、收益立竿见影</td>
+<td>ROM 组：ECM 2 周、砍 2–3 个量级开销</td>
+<td><strong>先接触</strong>。接触误差直接决定装配力签名；ROM 在没有可信接触时只是更快地算错。ECM 作为第二优先并行</td>
+</tr>
+<tr>
+<td>barrier 还是 mortar</td>
+<td>IPC：barrier 无参数、CCD 保证不穿透</td>
+<td>Kratos/Liang：mortar 弱形式压力更准</td>
+<td><strong>barrier 先做</strong>（工程风险低、MIT 可商用）；mortar 作为装配预紧的二期，等 barrier 管线跑通后复用其 CCD/线搜索</td>
+</tr>
+<tr>
+<td>自研 MPM 黏聚还是接 DEM-Engine</td>
+<td>C 组：3 个标量、2.2 周</td>
+<td>F 组：DEM-Engine 8–12 人日、有形状</td>
+<td><strong>自研 C1 先做</strong>（参数级、可解释、可进 Warp 核）；DEM-Engine 作为“形状/滚阻”协处理器，二期接</td>
+</tr>
+<tr>
+<td>preCICE 还是 ADMM</td>
+<td>F 组：ADMM 已有、零延迟</td>
+<td>生态派：preCICE 适配器多</td>
+<td><strong>ADMM 主循环，preCICE 只做网关</strong>；两者语义不同，不混用</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="3-newton-industrial-physics-layernipl">3. 推荐框架：Newton Industrial Physics Layer（NIPL）</h2>
+<pre><code>┌────────────────────────────────────────────────────────────┐
+│ 工业任务：装配 / 线束 / 料仓 / 冲压 / 打磨                  │
+├────────────────────────────────────────────────────────────┤
+│ L4 校准与不确定性：K, μ, q_c, ROM 参数 ← F/T + 料性实验      │
+├────────────────────────────────────────────────────────────┤
+│ L3 降阶后端：ECM 选点 + HHR（接触 ROM），SolverBase 插件     │
+├────────────────────────────────────────────────────────────┤
+│ L2 材料闭合：DP+黏聚+μ(I) | J2 塑性 | 相场损伤（wp.func）    │
+├────────────────────────────────────────────────────────────┤
+│ L1 接触界面：barrier / mortar / 样条富集（能量或约束提供者） │
+├────────────────────────────────────────────────────────────┤
+│ L0 现有求解器：MuJoCo | XPBD | VBD | Featherstone | MPM ...  │
+└────────────────────────────────────────────────────────────┘
+        耦合：SolverCoupledADMM（进程内，GPU 零拷贝）
+</code></pre>
+<p><strong>L1 接触界面</strong>是框架的核心抽象：不改每个求解器，而是提供一个“接触能量/约束提供者”，
+MuJoCo 消费其力、VBD 消费其 Hessian、MPM 消费其势能、Kamino 消费其锥约束。
+这一步做好，后面所有材料/ROM 都能复用同一套接触。</p>
+<p><strong>通用性主张</strong>（论文卖点）：</p>
+<blockquote>
+<p>不是“又一个求解器”，而是“GPU 多物理引擎的统一接触/材料/降阶接口”，
+并在工业任务上给出 sim2real 的力签名误差闭合。</p>
+</blockquote>
+<p>这比“把某个 CMAME 方法移植进 Newton”更有框架价值，也比“再写一个 FEM”更现实。</p>
+<hr />
+<h2 id="4">4. 三条候选路线（按推荐度）</h2>
+<h3 id="a68">路线 A：接触优先（推荐，6–8 周）</h3>
+<ol>
+<li>接 IPC Toolkit：<code>NormalCollisions</code> + <code>BarrierPotential</code> + CCD 线搜索，作为
+   MuJoCo/XPBD 的接触能量项（3–4 周）。</li>
+<li>校准层：用单自由度探针把目标 K 标到 τ，再用 F/T 拟合 μ 与阻尼（1–2 周）。</li>
+<li>验证：0.05 mm 间隙轴孔装配，对比现有点接触的力-位移曲线（2 周）。</li>
+<li>并行（另一人）：C1 的 3 个标量，先跑通显式 MPM 料仓算例（2.2 周）。</li>
+</ol>
+<p><strong>收益</strong>：接触刚度从“误差 &gt;200%、上限 26 kN/m”变成“标定误差 &lt;10%、刚度可到 10² kN/m”；
+装配峰值力与插入深度误差可直接量化。<strong>风险最低、论文最快</strong>。</p>
+<h3 id="b810">路线 B：粉体优先（8–10 周）</h3>
+<p>C1（Matter DP+μ(I)）→ C3（SudoDEM 滚阻）→ C4（JKR→q_c 标定）→ DEM-Engine 协处理器。
+<strong>收益</strong>：料仓卸料速率、堆积角、堵塞概率；<strong>风险</strong>：需要料性实验台或工业伙伴数据。</p>
+<h3 id="c1012">路线 C：成形优先（10–12 周）</h3>
+<p>J2 返回映射 + barrier 接触 + 相场损伤，覆盖冲压/压装/回弹。
+<strong>收益</strong>：金属成形与过盈配合；<strong>风险</strong>：工作量最大，且相场与现有显式步长有 CFL 冲突。</p>
+<p><strong>建议</strong>：先走 A，B 作为同一实验室的第二条线并行；C 放到第二年。</p>
+<hr />
+<h2 id="5">5. 指标与验收协议</h2>
+<table>
+<thead>
+<tr>
+<th>指标</th>
+<th>定义</th>
+<th>当前基线（本机实测）</th>
+<th>目标</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>接触刚度误差</td>
+<td><code>|K_eff − K_target| / K_target</code></td>
+<td>解析映射 5 kN 目标 → 17 kN 实测（&gt;200%）</td>
+<td>&lt;10%（探针标定后）</td>
+</tr>
+<tr>
+<td>刚度上限</td>
+<td>dt=1 ms 可达 K</td>
+<td>26 kN/m</td>
+<td>≥100 kN/m（减 dt 或提高阻抗）</td>
+</tr>
+<tr>
+<td>装配力 RMSE</td>
+<td>与 F/T 的力-位移曲线</td>
+<td>待测（点接触）</td>
+<td>降低 ≥50%</td>
+</tr>
+<tr>
+<td>插入成功率</td>
+<td>0.05 mm 间隙，100 次</td>
+<td>待测</td>
+<td>≥90%，sim2real 下降 &lt;5%</td>
+</tr>
+<tr>
+<td>粉体堆积角误差</td>
+<td>实验 vs 仿真</td>
+<td>待测（无黏聚）</td>
+<td>&lt;3°</td>
+</tr>
+<tr>
+<td>ROM 加速比</td>
+<td>全阶 / ROM 单步</td>
+<td>无 ROM</td>
+<td>≥100×，误差 &lt;5%</td>
+</tr>
+<tr>
+<td>标定时间</td>
+<td>从数据到参数</td>
+<td>手调，数天</td>
+<td>&lt;1 天（自动）</td>
+</tr>
+</tbody>
+</table>
+<p>协议：每个指标固定随机种子、固定初始位姿分布、固定传感器噪声；报告均值与 95% 置信区间；
+sim2real 必须报告“同一策略在仿真/真机的成功率差”，而不是只报真机成功率。</p>
+<hr />
+<h2 id="6">6. 风险与未知</h2>
+<p><strong>许可红线</strong>
+- ECM/CECM 仓库无 LICENSE → 只能读算法，不能复制代码；
+- Kratos 是 BSD 变体含广告条款；JAX-FEM、Yade、Matter、SudoDEM 是 GPL → 不能链接进闭源产品；
+- IPC Toolkit（MIT）、libuipc（Apache-2.0）、Chrono（BSD-3）、G+Smo（MPL-2.0）可商用。</p>
+<p><strong>无代码</strong>
+- HHR（接触 ROM）、Liang MPM mortar、Das &amp; Gautam 富集：都要按论文重实现，时间是“读论文 + 对拍”的两倍。</p>
+<p><strong>GPU 可移植性</strong>
+- IPC 的 CCD 与 barrier Hessian 在 Warp 里需要重写；先在 Python 原型验证，再迁 kernel；
+- G+Smo 是 C++/MPL，接触路径未确认（UNVERIFIED），先下 Zenodo tarball 核实。</p>
+<p><strong>数据</strong>
+- 装配 F/T 数据容易（实验室即可）；粉体料性数据难（需要剪切盒/料仓），没有工业伙伴时路线 B 的风险被低估。</p>
+<p><strong>理论空白</strong>
+- pre-sliding 记忆、磨损、润滑：顶刊方法也没有现成实现，这是自研点，也是审稿人最可能追问的 novelty。</p>
+<hr />
+<h2 id="7">7. 需要用户确认的决策</h2>
+<ol>
+<li><strong>是否以路线 A 作为 6–8 周 pilot</strong>（IPC barrier + 校准 + 轴孔装配验证），并用 C1 做并行快赢？</li>
+<li><strong>工业场景优先级</strong>：装配 / 线束 / 粉体 / 成形，哪一个有真实数据或合作方？这决定 B/C 的排序。</li>
+<li><strong>是否接受“先 Python 原型、后 Warp 重写”的两阶段</strong>（原型 2 周、Warp 化 2–3 周），还是一次到位？</li>
+<li><strong>许可约束</strong>：目标成果是开源（Apache/MIT）还是闭源产品？这直接排除 GPL 路线。</li>
+</ol>
+<p>确认后我再写执行计划（任务分解、里程碑、对拍算例、论文投稿定位），不提前动工。</p></main></body></html>

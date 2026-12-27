@@ -1,0 +1,10 @@
+{
+  "frames": 91,
+  "fps": 30,
+  "duration_s": 3.033333333333333,
+  "max_penetration_um": 71.09196174388875,
+  "max_force_n": 0.14312638676320483,
+  "offset_mm": 0.1,
+  "speed_mm_s": 5.0,
+  "file": "benchmarks/nist_atb1/v1/videos/proxy_b0_offset010.mp4"
+}

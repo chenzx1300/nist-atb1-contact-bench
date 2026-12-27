@@ -1,0 +1,6 @@
+cff-version: 1.2.0
+message: "If you use this benchmark, please cite the repository."
+title: "NIST ATB1 contact-model benchmark (MuJoCo / Newton)"
+type: software
+repository-code: "https://github.com/chenzx1300/nist-atb1-contact-bench"
+license: Apache-2.0

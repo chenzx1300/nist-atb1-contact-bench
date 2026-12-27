@@ -1,0 +1,23 @@
+# local environments
+.venv/
+.venv-mx/
+.venv-warp/
+
+# third-party Newton source (clone separately, pinned commit in README)
+newton/
+assets/mujoco_menagerie/.git
+
+# NIST ATB1 CAD mirror (license unclear; see README) -- not redistributed
+assets/nist_atb1/
+
+# personal tooling
+scripts/
+
+# python / mujoco junk
+__pycache__/
+*.pyc
+MUJOCO_LOG.TXT
+
+# rendered intermediates
+benchmarks/nist_atb1/v1/videos/_frames_*/
+benchmarks/nist_atb1/v1/sim/_scene_peg_compliant.xml

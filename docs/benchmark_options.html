@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>工业装配评测集选择：谁能给 barrier 当第二、第三证据</title>
+<style>
+body{margin:0;background:#0e1217;color:#e6ecf3;font:16px/1.8 -apple-system,"Noto Sans CJK SC","PingFang SC",sans-serif}
+.wrap{max-width:1060px;margin:0 auto;padding:34px 20px 90px}
+h1{font-size:26px;margin:0 0 4px} h2{font-size:20px;margin:34px 0 8px;color:#9fcbff;border-left:4px solid #3d7eea;padding-left:10px}
+.sub{color:#8a97a6;font-size:13.5px}
+.card{background:#161b22;border:1px solid #26303c;border-radius:12px;padding:14px 16px;margin:12px 0}
+table{width:100%;border-collapse:collapse;font-size:13.5px;margin:6px 0}
+td,th{border-bottom:1px solid #25303c;padding:6px 6px;text-align:left;vertical-align:top}
+th{color:#8a97a6;font-weight:600}
+.ok{color:#58d18a}.warn{color:#f0b34a}.bad{color:#f2706e}.mute{color:#8a97a6}
+code{background:#1d2530;padding:1px 6px;border-radius:5px;font-size:13px;color:#ffd9a0}
+b.g{color:#7fe0a2}
+.figure{background:#12171d;border:1px solid #222c37;border-radius:10px;padding:10px;margin:10px 0}
+.figcap{color:#8a97a6;font-size:12.5px;padding-top:4px}
+a{color:#7fb5ff}
+ul{margin:6px 0 6px 20px;padding:0} li{margin:4px 0}
+</style></head><body><div class="wrap">
+<h1>工业装配评测集选择：谁能给 barrier 当第二、第三证据</h1>
+<div class="sub">2026-12-26 · 扫描报告 <code>benchmarks/nist_atb1/v1/research/BENCH_SWEEP.md</code>（每条事实带 URL）· 本页只是「列表 + 推荐」，没有安装任何东西</div>
+
+<div class="card"><b>一句话：</b>能同时满足 <b>≤0.1 mm 间隙 + 测接触力 + MuJoCo CPU 可跑 + 可商用许可 + 有真机数据</b> 的只有两个 —— <b class="g">FINEST</b>（主）和 <b class="g">QBIT</b>（指标来源）。<br>
+你问的 <b>GAUGE</b>（上海 AI Lab）<b class="bad">不能当主证据</b>：22 个任务族里没有一个装配 / 插入 / 间隙任务，也不测力，只测 6-DoF 轨迹——我们想证明的「0.1 mm 间隙里穿透和卡死」在它上面表达不出来；它只能当冲量接触的旁证。</div>
+
+<h2>一、间隙一眼看清（对数轴）</h2>
+<div class="figure">
+<svg viewBox="0 0 980 190" width="100%" style="max-width:980px">
+<line x1="70" y1="150" x2="940" y2="150" stroke="#3a4756"/>
+<!-- log axis from 0.005 to 5 mm -->
+<!-- x(t)=70+870*(log10(t)-log10(0.005))/(log10(5)-log10(0.005)) ; log10(0.005)=-2.301, log10(5)=0.699, span 3.0 -->
+<g fill="#8a97a6" font-size="11">
+  <text x="70" y="168">0.005</text><text x="214" y="168">0.02</text><text x="358" y="168">0.1</text><text x="502" y="168">0.5</text><text x="646" y="168">2 mm</text>
+</g>
+<g font-size="12.5" fill="#dbe4ee">
+  <line x1="70" y1="150" x2="940" y2="150" stroke="#3a4756"/>
+  <circle cx="363" cy="150" r="6" fill="#f0b34a"/><text x="300" y="120" fill="#f0b34a">我们的 NIST ATB1：0.104 mm</text>
+  <line x1="358" y1="132" x2="358" y2="150" stroke="#f0b34a" stroke-dasharray="3 3"/>
+  <rect x="214" y="86" width="249" height="14" rx="7" fill="#2f6b46"/><text x="220" y="80" fill="#8be0ab">FINEST：7 档 0.01 – 2 mm（可设 0.1）</text>
+  <rect x="72" y="40" width="330" height="14" rx="7" fill="#30507a"/><text x="78" y="34" fill="#9fcbff">ManipulationNet ATB M1（真机）：0.02 – 3 mm</text>
+  <circle cx="683" cy="150" r="6" fill="#f2706e"/><text x="600" y="120" fill="#f2706e">ManiSkill3：写死 3 mm</text>
+  <text x="700" y="60" fill="#8a97a6">GAUGE / AssembleBench / CRISP：无间隙参数</text>
+</g>
+</svg>
+<div class="figcap">间隙 = 直径总间隙。对数轴只为把 0.01 和 3 mm 放进同一张图。</div>
+</div>
+
+<h2>二、候选总表</h2>
+<div class="figure">
+<table>
+<tr><th>名字</th><th>许可</th><th>后端</th><th>间隙 / 任务</th><th>测力</th><th>真机数据</th><th>活跃度</th><th>定位</th></tr>
+<tr><td><b>FINEST</b> <a href="https://github.com/Awilekong/FINEST">GitHub</a></td><td class="ok">MIT</td><td>MuJoCo + MJLab（明示 CPU/SB3）</td><td>10 任务；<b>总间隙 2 / 1 / 0.5 / 0.1 / 0.05 / 0.02 / 0.01 mm</b>，<code>--clearance-mm</code> 一行设</td><td class="ok">是（6 轴腕 wrench）</td><td class="warn">论文页有真机结论；数据集 Coming soon</td><td>44★ · 2026-12-03</td><td class="ok"><b>主证据</b></td></tr>
+<tr><td><b>QBIT</b> <a href="https://github.com/djumpstre/Qbit">GitHub</a> · <a href="https://arxiv.org/abs/2503.07479">arXiv</a></td><td class="ok">Apache-2.0</td><td>MuJoCo</td><td>插入；<b>自述 0.1% 网格差就让力从 &lt;0.1 N 变到 &gt;30 N</b></td><td class="ok">是（force energy / smoothness / time）</td><td class="warn">有（ROS2 真机三策略）</td><td>9★ · 停更（推 2026-06）</td><td class="ok"><b>指标来源</b></td></tr>
+<tr><td>LABIT-sim <a href="https://github.com/IRP-HKA/LABIT-simulation">GitHub</a></td><td class="bad">无 LICENSE（全权利保留）</td><td>MuJoCo（Docker）</td><td>长时程装配，高/低公差两档</td><td class="ok">是（插入力曲线/接触力）</td><td class="ok">有（Zenodo HDF5 6 轴 wrench）</td><td>0★ · 2026-10-06 · arXiv 未挂</td><td class="warn">辅（先问作者许可）</td></tr>
+<tr><td>ManipulationNet ATB M1 <a href="https://manipulation-net.org/tasks/peg_in_hole.html">站点</a></td><td class="warn">未标</td><td>真机（无仿真）</td><td>5 形状 × 4 档 <b>3 / 1 / 0.1 / 0.02 mm</b></td><td class="bad">否（二值）</td><td class="ok">真机 + 标准硬件套件</td><td>有 leaderboard</td><td class="warn">辅（真机锚点）</td></tr>
+<tr><td>REASSEMBLE <a href="https://github.com/TUWIEN-ASL/REASSEMBLE">GitHub</a></td><td class="ok">MIT</td><td>数据集</td><td>NIST ATB1，4,551 条真机 demo</td><td class="ok">是（F/T + 事件相机）</td><td class="ok">真机 Franka</td><td>40★ · 2025-11</td><td>辅（F/T 参照）</td></tr>
+<tr><td>GAUGE <a href="https://github.com/Sage-PhysicalAI/GAUGE">GitHub</a> · <a href="https://arxiv.org/abs/2608.05948">arXiv</a></td><td class="ok">MIT</td><td>IsaacSim / Genesis / Newton(MuJoCo)</td><td class="bad">无插入 / 无间隙 / 无装配</td><td class="bad">否（仅轨迹 RMSE/DTW）</td><td class="ok">~1,560 动捕 trials（13.2 GB）</td><td>18★ · 2026-12-23</td><td class="bad">只做旁证</td></tr>
+<tr><td>AssembleBench <a href="https://huggingface.co/datasets/hud-evals/AssembleBench">数据</a></td><td class="warn">代码仓今日 404</td><td>Isaac Sim 6 + 必 GPU</td><td>14 任务模仿 ATB1</td><td class="bad">否</td><td class="bad">无（纯仿真脚本专家）</td><td>—</td><td class="bad">不建议</td></tr>
+<tr><td>ManiSkill3 PegInsertionSide-v1 <a href="https://github.com/mani-skill/ManiSkill">GitHub</a></td><td class="ok">Apache-2.0</td><td>SAPIEN/PhysX</td><td class="bad">间隙写死 3 mm</td><td class="bad">否</td><td class="bad">无</td><td>3,622★</td><td class="mute">作廉价对照</td></tr>
+<tr><td>CRISP <a href="https://github.com/INRoL/crisp">GitHub</a></td><td class="bad">自定义：禁修改/衍生</td><td>自研 C++20</td><td>无标准任务集</td><td class="mute">待定</td><td class="bad">无</td><td>26★ · 2026-12-13</td><td class="bad">不建议接入（可引为竞争工作）</td></tr>
+</table>
+</div>
+
+<h2>三、GAUGE 的批判性评估</h2>
+<div class="card">
+<b>它是什么</b>：上海 AI Lab 的「物理保真度」基准（arXiv 2608.05948v2，2026-12 改版；Sage-PhysicalAI/GAUGE，MIT）。22 个受控任务族：刚体 8 / 柔性缆 1 / 织物 6 / 体积可变形 7；~1,560 条真实动捕 trials；在 14 个任务族上评了 Isaac Sim / Genesis / Newton 三个引擎 + 6 个视频世界模型。<br>
+<b>它的强项</b>：真机实测做 ground truth、毫米级轨道、参数标定、MIT 干净许可、对引擎的诊断式评价——这些都是好设计。<br><br>
+<b>为什么不能当我们的主证据</b>
+<ul>
+<li><b>没有装配</b>：刚体 8 族全是单物体下落 / 滑动 / 碰撞 / 摆动（slope_contact、nonsmooth_contact、slope_slider、turntable、bouncing_ball、newtons_cradle、wall_breaking、pendulum），仓库 <code>scripts/</code> 里没有 insertion（91 个路径逐条查过）。</li>
+<li><b>没有间隙参数</b>：没有 peg / hole / 公差 概念，我们的 0.104 mm 无从映射。</li>
+<li><b>不测力</b>：无 F/T、无穿透深度、无力-位移曲线，只有 6-DoF 位姿轨迹（RMSE / DTW）和从轨迹反演的动量/周期/能量。</li>
+<li><b>新</b>：18★ / 1 fork，代码 12 月才放（README News），还没有第三方复现当 baseline；数据 13.2 GB。</li>
+</ul>
+<b>它还能怎么用</b>：只建议取 <code>nonsmooth_contact</code> / <code>slope_contact</code> / <code>bouncing_ball</code> 三个「冲量接触」任务做旁证——如果 barrier 在这三族的 sim-to-real 轨迹误差上优于 MuJoCo 默认软接触，可以写一句「同一接触模型在独立真机基准的冲量接触子集上也更保真」。成本：只需读 3 个场景脚本 + 从 hf-mirror 拉对应 trials（许可 MIT，可放心引用）。</div>
+
+<h2>四、我的推荐（Top-3）与选择</h2>
+<div class="card">
+<b>① FINEST = 主证据（推荐选它）</b><br>
+用 <code>--clearance-mm 0.1</code>（与 ATB1 的 0.104 mm 对齐）生成圆销任务 → 同一个脚本化专家 → 只换接触参数化（MuJoCo 软接触 vs barrier）→ 报插入成功率、最大穿透/卡死、力峰值。等于把 L1 的 PGS/CG/Newton/barrier 对照搬到别人的公开基准上。注意：它只做 insert_only（已夹持），别声称覆盖抓取。<br><br>
+<b>② QBIT = 第二证据（指标 + 敏感度论据）</b><br>
+它公开写了「网格 0.1% 差异 → 力从 &lt;0.1 N 到 &gt;30 N」——这是「0.1 mm 装配必须报接触力」的外部独立佐证；force energy / smoothness / completion time 三个指标可以直接照搬进我们的对比表。小库、停更，引用时注明 prototype。<br><br>
+<b>③ LABIT-sim + ManipulationNet ATB M1 = 真机锚点（可选）</b><br>
+LABIT 指标里显式有插入力曲线（但无 LICENSE，先问作者）；ATB M1 有 0.1 / 0.02 mm 真机标准件和 leaderboard（只给二值成功，要自己加测力）。<br><br>
+<b>不建议</b>：GAUGE 当主证据（无装配无间隙无力量）；AssembleBench（仓 404、必 Isaac+GPU、无真机）；CRISP（许可禁改）；ManiSkill3 只宜作廉价对照（间隙 3 mm，比我们大 30 倍）。</div>
+
+<h2>五、需要你定的</h2>
+<div class="card">
+1）<b>选哪些？</b> 推荐 <b>FINEST（主） + QBIT（指标）</b>，LABIT / ATB M1 按需。<br>
+2）要不要现在就拉 FINEST 跑一个 0.1 mm 间隙的对照（CPU 可跑，MIT，需装它的环境和资产）？还是先等 G0 冻结？<br>
+3）GAUGE 的 3 个冲量接触任务当旁证——做还是不做？（低成本、低相关，我倾向「只引用不跑」）</div>
+
+<div class="sub" style="margin-top:26px">相关：<a href="g0_ab_report.html">G0 进度（A 完成 / B 勘查）</a> · <a href="g0_next_step.html">G0 路线</a> · <a href="evaluation_plan.html">评测方案 v1</a></div>
+</div></body></html>

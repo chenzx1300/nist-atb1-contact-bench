@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>柔性体装配（车门密封垫）：学术前沿 + 产业界（谋先飞 / 51）+ 我们的改进点</title>
+<style>
+body{margin:0;background:#0e1217;color:#e6ecf3;font:16px/1.85 -apple-system,"Noto Sans CJK SC","PingFang SC",sans-serif}
+.wrap{max-width:1000px;margin:0 auto;padding:34px 22px 100px}
+h1{font-size:25px;margin:0 0 4px} h2{font-size:20px;margin:36px 0 8px;color:#9fcbff;border-left:4px solid #3d7eea;padding-left:10px}
+h3{font-size:16.5px;margin:18px 0 4px;color:#cfe3ff}
+.sub{color:#8a97a6;font-size:13.5px}
+.card{background:#161b22;border:1px solid #26303c;border-radius:12px;padding:14px 16px;margin:12px 0}
+table{width:100%;border-collapse:collapse;font-size:13.5px;margin:6px 0}
+td,th{border-bottom:1px solid #25303c;padding:6px 6px;text-align:left;vertical-align:top}
+th{color:#8a97a6;font-weight:600}
+.ok{color:#58d18a}.warn{color:#f0b34a}.bad{color:#f2706e}.mute{color:#8a97a6}
+code{background:#1d2530;padding:1px 6px;border-radius:5px;font-size:13px;color:#ffd9a0}
+.figure{background:#12171d;border:1px solid #222c37;border-radius:10px;padding:10px;margin:10px 0}
+.figcap{color:#8a97a6;font-size:12.5px;padding-top:4px}
+a{color:#7fb5ff}
+ul,ol{margin:6px 0 6px 22px;padding:0} li{margin:4px 0}
+</style></head><body><div class="wrap">
+<h1>车门密封垫（weatherstrip）这类柔性体装配：前沿 + 产业界 + 我们的改进点</h1>
+<div class="sub">2026-12-26 · 配套文件：<code>research/SOFT_BENCH_SWEEP.md</code>（评测集）、<code>research/FLEX_PROBE_NEWTON.md</code>（探针）</div>
+
+<h2>一、这个场景为什么难</h2>
+<div class="card">车门密封条是一根 EPDM 挤出橡胶条，要按进钣金的 U 形槽：<br>
+① <b>大变形 + 滞回</b>：压进去会先弯、再挤、再回弹，橡胶有粘弹/摩擦滞回；② <b>接触是面接触、多条</b>（密封条 vs 槽的多个唇口），还会自接触；③ <b>公差小、力很重要</b>——压入力太小会脱，太大压不进去或压坏；④ <b>没有现成仿真基准</b>：我们扫过一圈（<code>SOFT_BENCH_SWEEP.md</code>），weatherstrip / EPDM / grommet 的开源评测集 = <b>0 个</b>，只有工业论文。<br>
+能抓住的可参照物只有三个：<b>WireCraft</b>（CoRL 2026，线束+连接器插入，Isaac 需 RTX，本机跑不了）、<b>gasket-assembly</b>（CASE 2024，真机把柔性垫圈压进槽，有 4 档评分和 CAD，但无仿真无力量）、<b>MuJoCo 官方 <code>model/flex/rj45.xml</code></b>（柔性卡扣插拔，APACHE-2.0，本机 0.1 ms/步已实测）。</div>
+
+<h2>二、学术前沿</h2>
+<h3>2.1 计算力学顶刊（CMAME 这一支）</h3>
+<div class="card">接触在计算力学里的标准选项是 <b>罚函数 / 拉格朗日乘子 / barrier（障碍函数）</b>。代表：<b>Zhao, Choo, Jiang, Jiang, Soga — “A barrier method for frictional contact on embedded interfaces”, CMAME 393 (2022) 114820</b>（把摩擦 barrier 做到嵌入式界面方法里，作者报告「稳健性极强、成本与罚函数相当」）；此后 CMAME 2024–25 还有 mortar 接触、界面稳定的接触等多篇，核心论点都是「<b>软约束允许穿透，barrier 法可以把穿透做到 0，但代价是 Newton 迭代和线搜索要处理好</b>」。<br>
+对我们的意义：barrier 不是一个新鲜词，<b>它的「好」已经被算力学认可；缺的是它在 0.1 mm 工业装配与柔性体上的工程证据</b>。</div>
+
+<h3>2.2 NeDO（Neural Deformable Optimizer，2026-12）</h3>
+<div class="card">arXiv <a href="https://arxiv.org/abs/2612.31513">2612.31513</a>；代码 <a href="https://github.com/zhojyu/nedo">zhojyu/nedo</a>（已开源简化版+检查点+训练代码）；作者 Jingyu Zhou、Chenyang Zhou、Junjie Cao、Miles Macklin、Anka He Chen（大连理工大学 + NVIDIA）。<br>
+<b>做了什么</b>：隐式 Euler 的增量势能求解里，用一个小 GNN（约 11.4 万参数）在网格邻接上预测「这一轮该往哪走一步」（输入是当前梯度 + 过去几步的梯度和位移），<b>接触检查与穿透截断仍由数值模块完成</b>（DAT：divide &amp; truncate）。它学的是「怎么迭代降低能量」，不是直接猜下一帧。<br>
+<b>成绩</b>：15 件单层服装 + 56 段人体动作自监督训练，RTX 4090 上 48 分 47 秒；正在合入 Newton 成为 <code>SolverNeDO</code>（newton-neural PR #8），并向刚体/关节扩展。<br>
+<b>对我们的意义</b>：① 它说明「学出来的求解器」主流做法是<b>把学习放进迭代、接触留给数值</b>——接触模型（barrier 是强还是弱）仍然是核心，我们做接触模型的方向不过时，且可以叠加；② 它的算力门槛（GPU、CUDA 12）我们这台机没有，短期只能读、不能跑；③ 它的训练任务是布（cloth），<b>装配/密封条它没做</b>——这是我们的空位。</div>
+
+<h2>三、产业界：谋先飞（Motphys）与 51WORLD</h2>
+<h3>3.1 谋先飞 Motphys</h3>
+<table>
+<tr><th>项</th><th>事实</th><th>对我们的意义</th></tr>
+<tr><td>产品线</td><td>自研 <b>MotrixSim</b> 物理引擎（2026-11 发 1.0）+ <b>MotrixStudio</b>（资产/场景编辑器）+ <b>MotrixLab</b>（训练）+ <b>MotrixGen</b>（数据）+ <b>MotrixBench</b>（评测框架）</td><td>「引擎→训练→数据→评测」全栈国内玩家；评测是「平台 + 场景」，不是接触精度基准</td></tr>
+<tr><td>能力</td><td>官网/README：多体动力学、精细接触、<b>柔性体仿真</b>、CPU/GPU 并行、视觉+触觉；<b>原生导入 MJCF</b>；URDF/USD；CAD→仿真资产工具</td><td>它对 MuJoCo 生态是兼容而非替代——我们的 MJCF 场景可以直接迁移试</td></tr>
+<tr><td>开源 / 许可</td><td>PyPI <code>motrixsim</code>（1.0.0，Apache-2.0），GitHub <a href="https://github.com/Motphys/motrixsim">Motphys/motrixsim</a> 191★；<b>社区版免费但仅限学术研究、不可商用</b>；另有 Unity SDK（30★）与 RL 实训营仓库（49★）</td><td>可以做「有许可证限制」的对照；不是完全开放生态</td></tr>
+<tr><td>本机实测</td><td><code>pip install motrixsim</code> 失败：需要 Python ≥3.10,<&lt;3.14，本机 sim2real venv 是 3.14；系统 3.10 没有 pip/ensurepip → <b>本轮未能装上，待建 3.10 环境再测</b></td><td>可行性待验证（1 天内可做）</td></tr>
+<tr><td>公开研究/评测</td><td>主打 G1 全身动作跟踪（训练时间 131→10 分钟这类效率指标）、VTK/仿真效率；未见公开的接触精度 benchmark 或装配任务包</td><td><b>空白：他们没做「接触力学保真度」的评测</b></td></tr>
+</table>
+
+<h3>3.2 51WORLD（五一视界）</h3>
+<div class="card">产品：<b>AperOne</b>（2026-08 发布：「具身智能应用闭环平台」：Testing 选型评测 / Training 模型训练 / Operations 运营管理），配套 <b>AperData</b>（合成数据）、<b>AES</b>（Real2Sim 场景重建）、<b>AperLab</b>（2026-12，动捕真值 + 机械臂实机复现验证平台）。<br>
+<b>评测怎么做</b>：「Testing 选型评测」= 在孪生真实场景里让不同机器人本体和算法<b>同场竞技、横向对比</b>、给采购选型提供可复现基准；场景偏<b>巡检 / 矿区 / 农业 / 数字工厂 / 低空</b>。典型优势是「高拟真 + 场景 + 数据闭环」。<br>
+<b>有什么开源</b>：未查到具身仿真/接触算法开源（GitHub 上只有 2022 年的自动驾驶合成数据集）；引擎与评测是闭源平台 + 服务。<br>
+<b>对我们的意义</b>：它做的是「整机任务成功率 / 场景评测」，<b>不碰接触力学保真度</b>；可以作为「行业里评测长什么样」的参照（多本体、多场景、可复现），但不能当接触模型的裁判。</div>
+
+<h3>3.3 把三家和学术放一起看：空位在哪</h3>
+<table>
+<tr><th></th><th>评测</th><th>算法/引擎</th><th>任务包</th></tr>
+<tr><td>学术（CMAME / IPC / NeDO）</td><td>力学变量：穿透、残差、收敛、能量</td><td class="ok">barrier / VBD / NeDO（开源）</td><td class="bad">无装配任务包</td></tr>
+<tr><td>谋先飞</td><td>平台级：训练效率、动作跟踪、场景评测</td><td class="warn">MotrixSim（社区版学术可用）</td><td class="mute">场景/资产，无接触精度任务</td></tr>
+<tr><td>51WORLD</td><td>整机横向选型评测（成功率/场景）</td><td class="bad">闭源平台</td><td class="mute">巡检/工厂场景</td></tr>
+<tr><td>开源装配基准（WireCraft / gasket-assembly）</td><td>成功率 / F/T demo</td><td class="warn">Isaac（GPU）；真机</td><td class="warn">刚体 / 线缆 / 垫圈（真机）</td></tr>
+<tr><td class="ok"><b>我们的空位</b></td><td class="ok"><b>接触保真度（穿透/力-位移/保持力/卡滞）+ 间隙轴</b></td><td class="ok"><b>把 barrier 做进柔性体（μm 级）</b></td><td class="ok"><b>soft_seal_insert 任务包</b></td></tr>
+</table>
+
+<h2>四、我们的发力点（按「评测 / 算法 / 任务包」三条）</h2>
+
+<h3>4.1 任务包：soft_seal_insert（自建，可发布）</h3>
+<div class="card">没有现成 benchmark → 自建是最便宜的「占坑」。设计：<br>
+- <b>几何</b>：借 gasket-assembly 的「直线槽 + 梯形槽」+ 借 MuJoCo <code>model/flex/rj45.xml</code> 的模型写法（2D flex 卡扣/薄壳，或 1D 弹性杆）；<br>
+- <b>评分</b>：借 gasket-assembly 的 4 档插入率 × 4 档对齐率，再加上表面给的力/穿透指标；<br>
+- <b>任务量</b>：间隙 0.2 / 0.1 / 0.05 mm × 速度 × 偏心 —— 和 ATB1 的 32 格结构一致，可直接并表。<br>
+命名 <code>soft_seal_insert</code>（不要叫 weatherstrip-bench，避免暗示 OEM 背书）。</div>
+
+<h3>4.2 评测：把「接触保真度」做成指标族</h3>
+<div class="card">现成基准都缺的物理量：<b>穿透深度</b>（µm）、<b>压入力–位移曲线</b>（峰值 + 曲线相关）、<b>压入后保持力/回弹</b>、<b>卡滞率</b>、<b>插入时间</b>。再加上真机锚点：gasket-assembly 真机数据（分段压装成功率）、AIC 线缆插接真机数据。<br>
+判据照 ATB1 的严格口径（高度/横向/倾角/时间/力峰比），这样刚体与柔性体两份结果可以用同一套口径说话。</div>
+
+<h3>4.3 算法：三个候选，按先后</h3>
+<div class="card">
+<b>① MuJoCo 4.1 的 2D IPC 模式（<code>&lt;flag ipc="enable"/&gt;</code>）</b>——已在本机 venv 里验证可加载 rj45 柔性模型、0.2 ms/步。文档原话是「Experimental barrier 2D contact」。<b>这是最短的路径</b>：用同一模型跑「默认软接触 vs IPC」两列，看穿透/力。<br>
+<b>② Newton VBD 的 log barrier</b>——但我们实测：它只在穿透 &gt; r/2 时才起作用（<code>FLEX_PROBE_NEWTON.md</code>），默认 r=3 mm 时等于软接触。要做对比，<b>必须先把粒子半径压到 ≤ 2×目标穿透</b>（0.1 mm 间隙 → r ≤ 0.2 mm），并验证稳定性。<br>
+<b>③ 改 law（最有论文价值）</b>：把 barrier 的激活阈值 d̂ 与粒子半径解耦，写成 IPC 形式的势 <code>b(d)=-κ(d̂-d)² ln(d/d̂)</code>（d&lt;d̂），在 Newton <code>rigid_vbd_kernels.py</code> 的 <code>_evaluate_rigid_soft_contact_force_norm</code> 里替换并在上游提 PR。<b>这是「柔性体 μm 级 barrier」真正缺的那块</b>。<br>
+<b>④ NeDO 路线（看远期）</b>：如果要做「学出来的求解器」，它的训练任务（布）和我们的任务（装配）不重叠；但它的框架把接触留给数值——<b>我们的 barrier 势可以直接作为它迭代里的势能项</b>，这是长期可以合作/对标的接口。</div>
+
+<h2>五、4 周路线图（建议）</h2>
+<table>
+<tr><th>周</th><th>做什么</th><th>交付</th></tr>
+<tr><td>W1</td><td>MuJoCo flex 的 rj45 场景跑通（含插入驱动）；两列：默认软接触 vs <code>ipc=enable</code>；报穿透、接触力、步时</td><td>柔性体第一张表 + 页面</td></tr>
+<tr><td>W2</td><td>Newton VBD 侧：在 rj45/布兜例子上把粒子半径压到 0.2 mm / 50 µm，开 <code>rigid_soft_contact_use_log_barrier</code>，拿「barrier 在柔性体上是否成立」的答案</td><td>一页裁定 + 数值</td></tr>
+<tr><td>W3</td><td>起 <code>soft_seal_insert</code> 任务包（几何 + 指标定义 + 评分脚本）；同时装 Python 3.10 环境试一下 MotrixSim（社区版）做第三方对照</td><td>任务包 v0 + 第三方对照可行性</td></tr>
+<tr><td>W4</td><td>若 ② 里 barrier 不显著 → 写 ③ 的 law 改动（d̂ 解耦），出一个最小 patch + 数值</td><td>patch / 提案</td></tr>
+</table>
+
+<div class="card"><b>一句话</b>：产业界（谋先飞 / 51）做的是<b>平台和场景评测</b>，学术界做的是<b>力学方法</b>（CMAME）和<b>学出来的求解器</b>（NeDO）；中间「<b>μm 级接触保真度在柔性装配任务上的开放评测 + 任务包</b>」是空的——这正是我们可以占的那个点。</div>
+
+<div class="sub" style="margin-top:26px">相关：<a href="paper_rigid_report.html">刚体装配论文式验证报告</a> · <a href="flexible_body_report.html">柔性体评测集 + 探针</a> · <a href="benchmark_options.html">刚体评测集选择</a></div>
+</div></body></html>

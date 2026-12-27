@@ -1,0 +1,61 @@
+{
+ "success": true,
+ "data": {
+  "web": [
+   {
+    "url": "https://arxiv.org/html/2606.18097",
+    "title": "A Simulation Benchmark for Industrial DLO Manipulation",
+    "description": "# WireCraft: A Simulation Benchmark    for Industrial DLO Manipulation\n## Appendix C Task Design\n### C.4 Randomization\n| Component | Parameter | Default range / description |\n|-|-|-|\n| Connector | Spawn height | 66–1111 cm above the table, then free-fall settling |\n\n## Appendix F Connector-Insertion IL/VLA Experimental Details\n### F.4 Evaluation Protocol\n| Policy | Checkpoint | SRreach\\mathrm{SR}_{\\mathrm{reach}} (%) | SRinsert\\mathrm{SR}_{\\mathrm{insert}} (%) |\n|-|-|-|-|\n| π0.5\\pi_{0.5} | 10k | 0.00±0.000.00\\pm 0.00 | 0.00±0.000.00\\pm 0.00 |",
+    "position": 1
+   },
+   {
+    "url": "https://github.com/UMass-Embodied-AGI/DLO-Lab",
+    "title": "[ICML 2026] DLO-Lab: Benchmarking Deformable Linear ...",
+    "description": "DLO-Lab supports various material properties for deformable linear objects and their interactions. DLO-Lab benchmarks eight manipulation tasks — coiling , ...",
+    "position": 2,
+    "category": "github"
+   },
+   {
+    "url": "https://github.com/allenai/vla-evaluation-harness",
+    "title": "allenai/vla-evaluation-harness: One framework to ...",
+    "description": "# vla-evaluation-harness\n## Documentation\n| Document | Description |\n|-|-|\n| [Benchmarks](https://github.com/allenai/vla-evaluation-harness/blob/main/docs/benchmarks.md) | Every integrated benchmark: support tier, what it evaluates, simulator, paper, image |",
+    "position": 3,
+    "category": "github"
+   },
+   {
+    "url": "https://github.com/DORLR/WireCraft",
+    "title": "WireCraft: A Simulation Benchmark for Industrial DLO ...",
+    "description": "WireCraft is a simulation benchmark for connector insertion, clip routing, and channel seating with articulated and FEM-based deformable wire models.",
+    "position": 4,
+    "category": "github"
+   },
+   {
+    "url": "https://isaac-sim.github.io/IsaacLab/main/source/policy_deployment/02_gear_assembly/gear_assembly_policy.html",
+    "title": "Training a Gear Insertion Policy and ROS Deployment",
+    "description": "Train a gear-insertion policy in Isaac Lab, then deploy it with Isaac ROS and a custom inference node. The training setup uses domain randomization to account ...",
+    "position": 5
+   },
+   {
+    "url": "https://github.com/poisson-labs/cable-insertion",
+    "title": "poisson-labs/cable-insertion: MuJoCo environments and ...",
+    "description": "Reinforcement learning simulation baselines for autonomous robotic cable insertion in MuJoCo. This repository implements procedural cable insertion physics ...",
+    "position": 6,
+    "category": "github"
+   },
+   {
+    "url": "https://github.com/IRP-HKA/LABIT-simulation",
+    "title": "LABIT-simulation - IRP-HKA",
+    "description": "The LABIT benchmark provides a comprehensive evaluation framework for robotic assembly and insertion operations.",
+    "position": 7,
+    "category": "github"
+   },
+   {
+    "url": "https://github.com/HWANG7308/ClampTracking",
+    "title": "Vision-based human–robot collaboration for wire harness ...",
+    "description": "This study introduces a vision-based human–robot collaboration (HRC) framework developed for wire harness assembly in automotive final assembly processes.",
+    "position": 8,
+    "category": "github"
+   }
+  ]
+ }
+}

@@ -1,0 +1,60 @@
+{
+ "success": true,
+ "data": {
+  "web": [
+   {
+    "url": "https://github.com/topics/robot-learning?l=css",
+    "title": "robot-learning · GitHub Topics",
+    "description": "Project page for Improving Robotic Imitation Learning via Trajectory Standardization. github-pages robotics imitation-learning robot-learning ...",
+    "position": 1,
+    "category": "github"
+   },
+   {
+    "url": "https://github.com/MaxBenChrist/robot-failure-dataset/blob/master/robotfailure.data.html",
+    "title": "robot-failure-dataset/robotfailure.data.html at master",
+    "description": "This dataset contains force and torque measurements on a robot after failure detection. Each failure is characterized by 15 force/torque samples",
+    "position": 2,
+    "category": "github"
+   },
+   {
+    "url": "https://berkeleyautomation.github.io/robot-gasket/",
+    "title": "Automating Deformable Gasket Assembly",
+    "description": "we present 4 methods for Gasket Assembly: one policy from deep imitation learning and three procedural algorithms. robot attempts gasket assembly.",
+    "position": 3
+   },
+   {
+    "url": "https://github.com/topics/robotics-datasets",
+    "title": "robotics-datasets",
+    "description": "Visualize and analyze LeRobot datasets with forward kinematics, 3D workspace coverage, trajectory playback, and episode-level exploration.",
+    "position": 4,
+    "category": "github"
+   },
+   {
+    "url": "https://github.com/ARISE-Initiative/robosuite",
+    "title": "robosuite: A Modular Simulation Framework and ...",
+    "description": "robosuite is a simulation framework powered by the MuJoCo physics engine for robot learning. It also offers a suite of benchmark environments for reproducible ...",
+    "position": 5,
+    "category": "github"
+   },
+   {
+    "url": "https://arxiv.org/html/2502.05086v1",
+    "title": "A Multimodal Dataset for Contact-rich Robotic Assembly ...",
+    "description": "# REASSEMBLE: A Multimodal Dataset for Contact-rich Robotic Assembly and Disassembly\n## III Methodology\n### III-AREASSEMBLE Tasks\nThe REASSEMBLE dataset encompasses both assembly and disassembly processes, with the associated actions defined as follows: for assembly, the actions are picking and inserting, whereas for disassembly, the actions are removing and placing.",
+    "position": 6
+   },
+   {
+    "url": "https://www.roboticsproceedings.org/rss21/p059.pdf",
+    "title": "A Multimodal Dataset for Contact-rich Robotic Assembly and",
+    "description": "# Demonstrating REASSEMBLE: A Multimodal Dataset for Contact-rich Robotic Assembly and Disassembly\n## A. REASSEMBLE Tasks\nThe REASSEMBLE dataset encompasses both assembly and disassembly processes, with the associated actions defined as follows: for assembly, the actions are picking and inserting, whereas for disassembly, the actions are removing and placing.",
+    "position": 7
+   },
+   {
+    "url": "https://github.com/noteflowai/robot-reel",
+    "title": "noteflowai/robot-reel: Review Physical AI with original evidence ...",
+    "description": "Robot Reel packages policy simulations and 3D scene edits into replayable recordings, source data and editable files.",
+    "position": 8,
+    "category": "github"
+   }
+  ]
+ }
+}

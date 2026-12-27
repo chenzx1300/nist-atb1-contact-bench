@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NVIDIA Newton 求解器详解 — 从第一性原理到数值案例</title>
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<script defer src="vendor/katex/katex.min.js"></script>
+<script defer src="vendor/katex/auto-render.min.js"
+        onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false});"></script>
+<style>
+  :root{
+    --ink:#0f172a; --muted:#64748b; --line:#e2e8f0; --bg:#ffffff;
+    --green:#76b900; --green-dark:#3f6212; --green-soft:#f2f9e8;
+    --blue:#1f6feb; --amber:#b45309; --red:#c0392b;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; color:var(--ink); background:var(--bg);
+    font-family:"Noto Serif CJK SC","Noto Serif SC","Source Han Serif SC","Songti SC",Georgia,"Times New Roman",serif;
+    font-size:17px; line-height:1.85; letter-spacing:.01em;
+  }
+  .layout{display:flex; max-width:1280px; margin:0 auto;}
+  nav{
+    position:sticky; top:0; align-self:flex-start; width:250px; flex:0 0 250px;
+    height:100vh; overflow-y:auto; padding:32px 18px 40px 28px;
+    border-right:1px solid var(--line);
+    font-family:system-ui,"Noto Sans CJK SC",-apple-system,"Segoe UI",Roboto,sans-serif; font-size:13px;
+  }
+  nav .brand{font-weight:700; font-size:14px; letter-spacing:.06em; color:var(--green-dark); margin-bottom:4px}
+  nav .brand span{color:var(--muted); font-weight:400; letter-spacing:0}
+  nav ol{list-style:none; margin:18px 0 0; padding:0; counter-reset:s}
+  nav ol li{margin:0 0 2px}
+  nav ol li a{display:block; padding:4px 8px; color:#334155; text-decoration:none; border-radius:6px; line-height:1.45}
+  nav ol li a:hover{background:var(--green-soft); color:var(--green-dark)}
+  nav ol ol{margin:2px 0 6px 10px; border-left:1px solid var(--line); padding-left:8px}
+  nav ol ol a{font-size:12px; color:#475569; padding:2px 6px}
+  main{flex:1; min-width:0; padding:56px 64px 120px; max-width:1000px}
+  header.hero{border-bottom:2px solid var(--ink); padding-bottom:28px; margin-bottom:44px}
+  .kicker{font-family:system-ui,sans-serif; font-size:12px; letter-spacing:.16em; text-transform:uppercase; color:var(--green-dark); margin-bottom:10px}
+  h1{font-size:40px; line-height:1.25; margin:0 0 14px; letter-spacing:-.01em}
+  .sub{font-size:18px; color:#334155; margin:0 0 18px; font-style:italic}
+  .meta{font-family:system-ui,sans-serif; font-size:12.5px; color:var(--muted); display:flex; flex-wrap:wrap; gap:8px 22px}
+  .meta b{color:#334155; font-weight:600}
+  h2{font-size:27px; margin:64px 0 10px; padding-top:10px; border-top:1px solid var(--line); letter-spacing:-.01em}
+  h2 .num{color:var(--green); font-family:system-ui,sans-serif; font-size:20px; margin-right:10px}
+  h3{font-size:20px; margin:38px 0 8px}
+  h4{font-size:16.5px; margin:26px 0 6px; font-family:system-ui,sans-serif}
+  p{margin:12px 0}
+  ul,ol{margin:10px 0; padding-left:26px}
+  li{margin:6px 0}
+  code{font-family:"JetBrains Mono","Fira Code",Consolas,monospace; font-size:.86em; background:#f1f5f9; padding:1px 5px; border-radius:4px}
+  pre{background:#0f172a; color:#e2e8f0; padding:16px 18px; border-radius:10px; overflow-x:auto; font-size:13px; line-height:1.6}
+  pre code{background:none; color:inherit; padding:0}
+  .lead{font-size:18.5px; color:#1e293b}
+  .figure{margin:28px 0; padding:16px; border:1px solid var(--line); border-radius:12px; background:#fcfdfe}
+  .figure img{display:block; width:100%; height:auto}
+  .figure figcaption{font-family:system-ui,sans-serif; font-size:13px; color:var(--muted); margin-top:12px; line-height:1.6}
+  .figure figcaption b{color:#334155}
+  table{width:100%; border-collapse:collapse; margin:20px 0; font-family:system-ui,sans-serif; font-size:13.5px}
+  th,td{border-bottom:1px solid var(--line); padding:9px 10px; text-align:left; vertical-align:top}
+  th{background:#f8fafc; font-weight:600; color:#334155; border-bottom:1px solid #cbd5e1}
+  tr:hover td{background:#fbfdff}
+  td.num,th.num{text-align:right; font-variant-numeric:tabular-nums}
+  .callout{border-left:4px solid var(--green); background:var(--green-soft); padding:14px 18px; border-radius:0 10px 10px 0; margin:22px 0; font-size:15.5px}
+  .callout .t{font-family:system-ui,sans-serif; font-weight:700; font-size:13px; letter-spacing:.04em; color:var(--green-dark); text-transform:uppercase; margin-bottom:4px}
+  .callout.warn{border-color:var(--amber); background:#fffbeb}
+  .callout.warn .t{color:var(--amber)}
+  .callout.blue{border-color:var(--blue); background:#eff6ff}
+  .callout.blue .t{color:#1e40af}
+  .kv{font-family:system-ui,sans-serif; font-size:14px}
+  .tag{display:inline-block; font-family:system-ui,sans-serif; font-size:11px; padding:1px 8px; border-radius:999px; background:#ecfccb; color:#3f6212; margin-left:6px; vertical-align:middle}
+  .tag.exp{background:#fef3c7; color:#78350f}
+  .tag.cpu{background:#e0f2fe; color:#075985}
+  .formula-note{font-family:system-ui,sans-serif; font-size:13.5px; color:var(--muted); margin:-4px 0 16px}
+  .two-col{display:grid; grid-template-columns:1fr 1fr; gap:22px}
+  @media (max-width:1080px){ nav{display:none} main{padding:36px 26px 90px} .two-col{grid-template-columns:1fr} h1{font-size:32px} }
+  .katex-display{margin:18px 0 !important; overflow-x:auto; overflow-y:hidden}
+  .small{font-size:14px; color:var(--muted)}
+  .anchor{color:var(--line); text-decoration:none; margin-left:8px; font-size:.7em}
+  h2:hover .anchor{color:var(--green)}
+  .footer{margin-top:70px; padding-top:22px; border-top:1px solid var(--line); font-family:system-ui,sans-serif; font-size:12.5px; color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="layout">
+
+<nav>
+  <div class="brand">NEWTON <span>/ solvers</span></div>
+  <ol>
+    <li><a href="#env">1. 环境与仓库落地</a></li>
+    <li><a href="#arch">2. 架构总览</a></li>
+    <li><a href="#landscape">3. 求解器全景</a></li>
+    <li><a href="#first">4. 第一性原理</a>
+      <ol>
+        <li><a href="#lagrange">4.1 拉格朗日方程</a></li>
+        <li><a href="#discrete">4.2 时间离散</a></li>
+        <li><a href="#contact">4.3 接触互补条件</a></li>
+        <li><a href="#families">4.4 四条离散路线</a></li>
+      </ol>
+    </li>
+    <li><a href="#mujoco">5. MuJoCo 后端详解</a>
+      <ol>
+        <li><a href="#mj-pipeline">5.1 广义坐标动力学管线</a></li>
+        <li><a href="#mj-soft">5.2 软约束模型</a></li>
+        <li><a href="#mj-qp">5.3 Delassus 矩阵与 QP</a></li>
+        <li><a href="#mj-pgs">5.4 PGS 推导</a></li>
+        <li><a href="#mj-newton">5.5 Newton 与 CG</a></li>
+        <li><a href="#mj-friction">5.6 摩擦锥</a></li>
+        <li><a href="#mj-newton-api">5.7 Newton 中的 MuJoCo 后端</a></li>
+      </ol>
+    </li>
+    <li><a href="#others">6. 其他求解器</a>
+      <ol>
+        <li><a href="#xpbd">6.1 XPBD</a></li>
+        <li><a href="#vbd">6.2 VBD</a></li>
+        <li><a href="#featherstone">6.3 Featherstone</a></li>
+        <li><a href="#semi">6.4 SemiImplicit</a></li>
+        <li><a href="#kamino">6.5 Kamino</a></li>
+        <li><a href="#steel">6.6 Steel</a></li>
+        <li><a href="#mpm">6.7 Implicit MPM</a></li>
+        <li><a href="#style3d">6.8 Style3D</a></li>
+        <li><a href="#coupled">6.9 耦合求解</a></li>
+      </ol>
+    </li>
+    <li><a href="#cases">7. 数值案例</a></li>
+    <li><a href="#choose">8. 选型指南</a></li>
+    <li><a href="#repro">9. 复现与参考</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<header class="hero">
+  <div class="kicker">NVIDIA Newton · Solver Deep Dive</div>
+  <h1>Newton 求解器详解：<br>从第一性原理到一次完整的数值求解</h1>
+  <p class="sub">有哪些求解器、它们各自在解什么方程、公式如何推导，以及为什么 Newton 法比 Gauss-Seidel 快一个数量级</p>
+  <div class="meta">
+    <span><b>代码版本</b> newton 1.10.0.dev0 @26f4fbc</span>
+    <span><b>依赖</b> warp-lang 1.20.0 · mujoco-core 4.1.0 · mujoco-warp 4.1.0</span>
+    <span><b>实验平台</b> WSL2 / CPU（CUDA 驱动 12.7 不足 13.0）</span>
+    <span><b>文档性质</b> 源码 + 官方文档 + 实测数据</span>
+  </div>
+</header>
+
+<p class="lead">Newton 是一个把多种物理求解器统一到同一份场景描述上的 GPU 物理引擎：刚体机器人、布料、软体、颗粒、绳索可以用不同求解器模拟，甚至在同一次步进中耦合。本文先在这台机器上完成仓库与 MuJoCo 后端的落地，然后逐个拆解求解器背后的方程，最后用三个可以复现的数值实验，把“公式”与“算法为什么更快、更稳”对应起来。</p>
+
+<!-- ============================================================ -->
+<h2 id="env"><span class="num">01</span>环境与仓库落地</h2>
+
+<p>目标目录 <code>sim2real-repo</code> 下的实际状态：</p>
+
+<pre><code>sim2real/
+├── newton/                 # git clone --depth 1，源码约 141k 行（求解器部分）
+├── .venv/                  # python 3.14.9 虚拟环境
+├── verify_mujoco_cpu.py    # MuJoCo 后端冒烟测试
+├── experiments/            # 本文三个数值实验的脚本
+│   ├── lcp_pgs.py          #   接触 LCP：PGS vs Newton
+│   ├── mujoco_stack.py     #   真实 MuJoCo：4 层箱堆叠
+│   ├── xpbd_chain.py       #   XPBD：柔度与迭代次数解耦
+│   └── plots.py            #   生成全部 SVG 图
+└── docs/                   # 本文及图片
+</code></pre>
+
+<h3>安装命令与真实输出</h3>
+
+<pre><code>cd sim2real-repo
+python3 -m venv .venv
+.venv/bin/pip install -e "./newton[sim]"
+
+# 安装结果（pip list）
+mujoco-core   4.1.0
+mujoco-warp   4.1.0
+newton        1.10.0.dev0   newton
+warp-lang     1.20.0</code></pre>
+
+<p><code>[sim]</code> 这个 extra 正是“MuJoCo 后端”的依赖集合，定义在 <code>pyproject.toml</code> 里：<code>mujoco-warp~=4.1.0</code>（Warp 加速的 MuJoCo）与 <code>mujoco-core~=4.1.0</code>（原生 MuJoCo 物理内核）。前者负责 GPU 批量世界，后者提供没有 GPU 时也能运行的 C 后端。</p>
+
+<div class="callout warn">
+  <div class="t">本机限制：CUDA 驱动版本过低</div>
+  Warp 初始化时报告 <code>installed CUDA driver version is 12.7</code>，而 warp-lang 1.20 要求 <b>13.0（驱动 R580+）</b>。因此在这台机器上 <code>wp.get_devices()</code> 只返回 <code>cpu</code>，<code>mujoco_warp</code> 的 GPU 路径不可用。这不是安装失败：Newton 的 <code>SolverMuJoCo(..., use_mujoco_cpu=True)</code> 会切换到原生 MuJoCo C 后端，功能完整、只是没有 GPU 并行。
+</div>
+
+<h3>验证：让一个方块落到地面</h3>
+
+<p>用 Newton 的 <code>ModelBuilder</code> 建一个边长 10 cm 的立方体，从 0.5 m 高处自由下落，MuJoCo 后端步进 1000 步（dt = 1 ms）：</p>
+
+<pre><code>solver = newton.solvers.SolverMuJoCo(
+    model,
+    use_mujoco_cpu=True,      # 原生 MuJoCo C 后端
+    integrator="implicitfast",
+    cone="pyramidal",
+)
+
+t= 0.00s  z= 0.5000 m
+t= 0.10s  z= 0.4495 m
+t= 0.20s  z= 0.3008 m
+t= 0.30s  z= 0.0541 m     &lt;- 接触发生
+t= 0.40s  z= 0.0480 m
+t= 1.00s  z= 0.0499 m     &lt;- 稳定停在半高 0.05 m
+OK: MuJoCo CPU backend stepped, cube rests at z = 0.049892206</code></pre>
+
+<p>最终高度 0.0499 m 与几何半高 0.05 m 相差 0.1 mm，这正是 MuJoCo 软接触在重力下的静止穿透量（下一节会给出它与 <code>solref</code> 的解析关系）。这次运行说明：仓库、Warp、mujoco-warp、MuJoCo C 内核四层都已正确配置。</p>
+
+<div class="callout">
+  <div class="t">关于 GPU</div>
+  在有 R580+ 驱动的机器上，把 <code>use_mujoco_cpu</code> 去掉即可走 <code>mujoco_warp</code>：同一份模型可以复制成成千上万个 world 并行步进。本文所有数值实验都在 CPU 上完成，结论与算法本身无关。
+</div>
+
+<!-- ============================================================ -->
+<h2 id="arch"><span class="num">02</span>架构总览：一份场景，多种求解器</h2>
+
+<p>Newton 把“场景描述”和“求解算法”解耦。所有求解器共享 <code>Model</code>（拓扑、质量、惯量、材料、关节）、<code>State</code>（位置、速度）、<code>Control</code> 与 <code>Contacts</code>，只实现一个 <code>step()</code> 接口：</p>
+
+<pre><code>solver.step(state_in, state_out, control, contacts, dt)</code></pre>
+
+<figure class="figure">
+  <img src="figures/arch.svg" alt="Newton software stack">
+  <figcaption><b>图 1</b>　Newton 的软件栈。上层是 Python 场景 API 与 USD/MJCF/URDF 导入，中间是 9 个可互换求解器，底层是 Warp JIT 内核（CUDA 或 CPU）。求解器之间可以通过共享的 Model/State 交换力、位姿与约束，做多物理耦合。</figcaption>
+</figure>
+
+<p>理解全部求解器，只需要抓住一个分岔：<b>用广义坐标还是最大坐标描述刚体</b>。</p>
+
+<figure class="figure">
+  <img src="figures/coords.svg" alt="generalized vs maximal coordinates">
+  <figcaption><b>图 2</b>　两种坐标表示。左：广义坐标只记录关节角 \(q\in\mathbb{R}^n\)，刚体之间的连接被解析地消去，方程是稠密但低维的 \(M(q)\ddot q+c=\tau+J^\top\lambda\)；右：最大坐标直接记录每个刚体的位姿 \((x,R)\)，连接与接触都变成约束方程，系统维数高但矩阵稀疏、易于并行。</figcaption>
+</figure>
+
+<p>广义坐标把关节约束“消元”掉，数值上更稳，适合树状机器人；最大坐标把一切都写成约束，天然适合并行、碰撞与柔性体，但需要处理约束求解。Newton 同时提供两条路线，正是它能把 MuJoCo、XPBD、VBD 这些风格迥异的引擎放进同一个框架的原因。</p>
+
+<!-- ============================================================ -->
+<h2 id="landscape"><span class="num">03</span>求解器全景：9 个后端能做什么</h2>
+
+<p>Newton 1.10 的 <code>newton.solvers</code> 导出 9 个具体求解器（外加基类）。下表按官方文档的能力矩阵整理，并补上各自的数值方法：</p>
+
+<table>
+  <thead>
+    <tr><th>求解器</th><th>坐标</th><th>数值方法</th><th>能求解的对象</th><th>可微</th><th>状态</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><b>MuJoCo</b></td><td>广义</td><td>隐式积分 + 软约束 QP（PGS/CG/Newton）</td><td>刚体、关节机器人、MJCF 工作流、flex 布料/软体</td><td>否</td><td>稳定</td></tr>
+    <tr><td><b>Kamino</b></td><td>最大</td><td>Moreau-Jean 时间步进 + PADMM / SCC / LOX</td><td>含运动学闭环的刚性机构、硬摩擦接触、冲击</td><td>否</td><td><span class="tag exp">experimental</span></td></tr>
+    <tr><td><b>Steel</b></td><td>广义</td><td>半隐式 + 隐式驱动 + 矩阵自由投影 Gauss-Seidel</td><td>关节机器人、刚体，PhysX 场景迁移</td><td>否</td><td><span class="tag exp">experimental</span></td></tr>
+    <tr><td><b>VBD</b></td><td>最大</td><td>隐式能量最小化，逐块 Newton（3×3 / 6×6）</td><td>布料、软体、刚体及三者交互</td><td>否</td><td><span class="tag exp">experimental</span></td></tr>
+    <tr><td><b>Implicit MPM</b></td><td>粒子/网格</td><td>物质点法 + 隐式流变（投影 Newton）</td><td>沙、雪、颗粒、弹塑性/黏性材料</td><td>否</td><td>稳定</td></tr>
+    <tr><td><b>Style3D</b></td><td>粒子/仿射</td><td>投影动力学 + 仿射体动力学</td><td>布料、自由刚体、双向接触耦合</td><td>否</td><td>稳定</td></tr>
+    <tr><td><b>Featherstone</b></td><td>广义</td><td>半隐式 + ABA/RNEA 递归</td><td>关节刚体、粒子、软体</td><td>部分</td><td>稳定</td></tr>
+    <tr><td><b>XPBD</b></td><td>最大</td><td>扩展位置动力学，柔度约束</td><td>刚体、关节、粒子、布料</td><td>否</td><td>稳定</td></tr>
+    <tr><td><b>SemiImplicit</b></td><td>最大</td><td>半隐式 Euler（辛积分）</td><td>刚体、粒子、布料、软体（罚函数接触）</td><td>基础</td><td>稳定</td></tr>
+  </tbody>
+</table>
+
+<p>“能做什么”可以按材料归纳：</p>
+<ul>
+  <li><b>刚性机器人</b>：MuJoCo（MJCF 生态）、Featherstone（可微研究）、Steel（大规模并行、PhysX 迁移）、Kamino（闭环、硬接触）。</li>
+  <li><b>可变形体</b>：VBD（布料/软体/刚体统一）、Style3D（布料 + 仿射刚体）、XPBD（快速、游戏级）、MuJoCo flex（兼容 MJCF）。</li>
+  <li><b>颗粒与地质材料</b>：Implicit MPM（沙、雪、黏塑性），这是唯一能稳定模拟“一堆沙子”的后端。</li>
+  <li><b>多物理</b>：<code>experimental.coupled</code> 用 ADMM 把一个场景拆给多个求解器，例如 MuJoCo 机械臂抓 VBD 布料、刚体落进 MPM 沙堆。</li>
+</ul>
+
+<figure class="figure">
+  <img src="figures/family.svg" alt="solver families">
+  <figcaption><b>图 3</b>　按“未知量”划分的四条离散路线：罚函数法求力、约束冲量法求互补变量、位置投影法求位置、隐式能量最小化求位形。它们在同一极限下等价，但有限步长下的精度、稳定性与可微性完全不同。</figcaption>
+</figure>
+
+<!-- ============================================================ -->
+<h2 id="first"><span class="num">04</span>第一性原理：所有求解器都在解同一个方程</h2>
+
+<h3 id="lagrange">4.1 从拉格朗日方程到 \(M\ddot q+c=\tau+J^\top\lambda\)</h3>
+
+<p>设系统动能为 \(T=\tfrac12\dot q^\top M(q)\dot q\)，势能为 \(V(q)\)，外力（含驱动）做功的广义力为 \(Q\)。拉格朗日方程</p>
+
+\[
+\frac{d}{dt}\left(\frac{\partial L}{\partial \dot q}\right)-\frac{\partial L}{\partial q}=Q,\qquad L=T-V
+\]
+
+<p>展开第一项：</p>
+
+\[
+\frac{d}{dt}\big(M(q)\dot q\big)=M(q)\ddot q+\dot M(q)\dot q
+\]
+
+<p>而 \(\dot M\dot q-\tfrac12\big(\partial(\dot q^\top M\dot q)/\partial q\big)\) 合起来就是科氏力/离心力项 \(c(q,\dot q)\)，于是</p>
+
+\[
+M(q)\ddot q + c(q,\dot q) = \tau + J^\top \lambda .
+\]
+
+<p>其中 \(M\in\mathbb{R}^{n\times n}\) 是质量矩阵，\(c\) 含重力、科氏力与离心力，\(\tau\) 是驱动/弹簧/阻尼等广义力，最后一项是约束力：\(J=\partial g/\partial q\) 是约束雅可比，\(\lambda\) 是约束力（拉格朗日乘子）。这句话非常重要：</p>
+
+<div class="callout blue">
+  <div class="t">核心恒等式</div>
+  约束力不是“额外加的力”，而是为了让约束 \(g(q)=0\) 成立所必须付出的广义力。求解器的全部工作，就是在每个时间步里找出满足接触/关节/摩擦条件的 \(\lambda\)。
+</div>
+
+
+<table>
+  <thead><tr><th>符号</th><th>含义</th><th>单位 / 维度</th></tr></thead>
+  <tbody>
+    <tr><td>\(q,\ v\)</td><td>广义位置与速度</td><td>\(\mathbb{R}^n\)</td></tr>
+    <tr><td>\(M(q)\)</td><td>关节空间质量矩阵（对称正定）</td><td>kg·m²</td></tr>
+    <tr><td>\(c(q,\dot q)\)</td><td>偏置力：重力 + 科氏 + 离心</td><td>N·m</td></tr>
+    <tr><td>\(\tau\)</td><td>驱动、弹簧、阻尼等广义力</td><td>N·m</td></tr>
+    <tr><td>\(J=\partial g/\partial q\)</td><td>约束雅可比，把关节速度映射到约束速度</td><td>无量纲</td></tr>
+    <tr><td>\(\lambda\)</td><td>约束力 / 冲量（拉格朗日乘子）</td><td>N 或 N·s</td></tr>
+    <tr><td>\(r,\ g_n\)</td><td>约束残差（穿透时为负）与法向间隙</td><td>m</td></tr>
+    <tr><td>\(A=JM^{-1}J^\top\)</td><td>Delassus 矩阵，约束空间的柔度</td><td>kg⁻¹</td></tr>
+    <tr><td>\(b=Jv_{\rm free}\)</td><td>无约束时的约束速度</td><td>m/s</td></tr>
+    <tr><td>\(h\)</td><td>时间步长</td><td>s</td></tr>
+    <tr><td>\(\alpha,\ \tilde\alpha\)</td><td>柔度及其离散步长形式 \(\tilde\alpha=\alpha/h^2\)</td><td>m/N</td></tr>
+    <tr><td>\(w_i=1/m_i\)</td><td>粒子/顶点的逆质量</td><td>kg⁻¹</td></tr>
+    <tr><td>\(d(r)\)</td><td>MuJoCo 约束阻抗，随违反量变化</td><td>无量纲 (0,1)</td></tr>
+    <tr><td>\(\tau_c,\ \zeta\)</td><td><code>solref</code> 的时间常数与阻尼比</td><td>s, 无量纲</td></tr>
+  </tbody>
+</table>
+
+<p>对无约束的刚体链，\(M\) 可以用复合刚体算法（CRBA）组装，\(c\) 用递归 Newton-Euler（RNEA）计算——这正是 Featherstone 与 MuJoCo 共享的前半段管线。</p>
+
+<h3 id="discrete">4.2 时间离散：把微分方程变成代数方程</h3>
+
+<p>以半隐式（symplectic）Euler 为例，把速度先更新、位置后用新速度更新：</p>
+
+\[
+v^{n+1}=v^n+h\,M^{-1}\big(\tau+J^\top\lambda\big),\qquad q^{n+1}=q^n+h\,v^{n+1}.
+\]
+
+<p>它对保守系统保辛、长期能量有界，是 <b>SemiImplicit</b> 求解器的全部内容。但对刚性接触，显式处理 \(\lambda\) 会造成数值刚性（stiffness）：步长必须小于接触振荡周期。于是有两种隐式化方式：</p>
+
+<ul>
+  <li><b>隐式速度</b>：让 \(\lambda=\lambda(v^{n+1})\) 依赖未知速度，得到关于 \(\lambda\) 的线性/非线性系统（MuJoCo 的 implicit / implicitfast，Kamino 的 Moreau-Jean）。</li>
+  <li><b>隐式位置</b>：让约束在位置层成立，直接求 \(q^{n+1}\)（XPBD、VBD、Style3D）。</li>
+</ul>
+
+<p>MuJoCo 的 <code>implicitfast</code> 是工程折中：对速度依赖的阻尼/约束力做隐式，但忽略科氏项对 \(q\) 的导数，从而保持每步一次 \(M\) 的稀疏分解。</p>
+
+<h3 id="contact">4.3 接触：不等式约束与互补条件</h3>
+
+<p>接触与关节的本质区别是<b>单边性</b>：地面只能推物体，不能拉。设法向间隙 \(g_n\ge 0\)、法向冲量 \(\lambda_n\ge 0\)，则两者不能同时为正：</p>
+
+\[
+0 \le \lambda_n \;\perp\; g_n \ge 0
+\quad\Longleftrightarrow\quad
+\lambda_n\ge 0,\; g_n\ge 0,\; \lambda_n g_n = 0 .
+\]
+
+<p>这就是 Signorini 条件。切向则遵循 Coulomb 摩擦：</p>
+
+\[
+|\lambda_t| \le \mu \lambda_n,\qquad
+\lambda_t = -\mu\lambda_n\,\frac{v_t}{|v_t|}\ \text{（滑动时）}.
+\]
+
+<figure class="figure">
+  <img src="figures/contact.svg" alt="contact complementarity">
+  <figcaption><b>图 4</b>　接触的几何与互补条件。左：法向间隙、法向/切向冲量与摩擦锥；右上：Signorini 图，\(\lambda_n\) 与 \(g_n\) 至少一个为零；右下：Coulomb 滞回，速度为零时处于静摩擦段（stick），超过阈值后进入滑动段（slip）。</figcaption>
+</figure>
+
+<p>把速度层的约束写成矩阵形式，就得到所有刚体求解器都要解的方程：</p>
+
+\[
+w = A\lambda + b,\qquad
+A = J M^{-1} J^\top,\qquad
+b = J v_{\text{free}},
+\]
+
+<p>并要求 \(0\le\lambda\perp w\ge 0\)（无摩擦情形）。\(A\) 称为 <b>Delassus 矩阵</b>，它把“约束空间的冲量”映射为“约束空间的相对速度”；\(b\) 是无约束时下一步的相对速度。带摩擦时这是一个非线性互补问题（NCP），MuJoCo 用凸 QP 近似，Kamino 用锥互补。</p>
+
+<h3 id="families">4.4 四条离散路线</h3>
+
+<p>同一个 \(M\ddot q+c=\tau+J^\top\lambda\) 可以用四种未知量离散：</p>
+
+<ol>
+  <li><b>力（罚函数）</b>：\(\lambda = -k g - c\dot g\)。实现最简单，但 \(k\) 大就刚性、\(k\) 小就穿透，且能量不守恒。<span class="small">（SemiImplicit 的接触）</span></li>
+  <li><b>冲量（约束/互补）</b>：把 \(\lambda\) 当作未知量解 LCP/QP。物理最准确，难点是求解器。<span class="small">（MuJoCo、Kamino、Steel）</span></li>
+  <li><b>位置（投影）</b>：直接改位置使约束成立，速度由 \((x^{n+1}-x^n)/h\) 反推。稳定、便宜，但刚度与步长/迭代次数耦合——XPBD 用柔度修正了这一点。<span class="small">（XPBD）</span></li>
+  <li><b>能量（最小化）</b>：把隐式步写成最小化问题，逐块 Newton。天然稳定，适合大步骤与柔性体。<span class="small">（VBD、Style3D、MPM）</span></li>
+</ol>
+
+<!-- ============================================================ -->
+<h2 id="mujoco"><span class="num">05</span>MuJoCo 后端详解</h2>
+
+<p>这是本次配置的后端，也是 Newton 里最成熟、最适合机器人仿真的求解器。它值得单独用一章，因为它的“软约束 + 凸优化”设计是理解现代刚体仿真的钥匙。</p>
+
+<h3 id="mj-pipeline">5.1 广义坐标动力学管线</h3>
+
+<p>每个时间步，MuJoCo 依次执行：</p>
+
+<ol>
+  <li><b>正向运动学</b>：由 \(q\) 计算所有 body 的全局位姿、关节轴、接触点。</li>
+  <li><b>RNE</b>：以零加速度计算偏置力 \(c(q,\dot q)\)（重力 + 科氏 + 离心）。</li>
+  <li><b>CRB</b>：组装稀疏的关节空间惯量 \(M(q)\)，并做 \(L^\top D L\) 稀疏分解。</li>
+  <li><b>碰撞检测</b>：生成接触点、法向、穿透深度，组装约束雅可比 \(J\) 与残差 \(r\)。</li>
+  <li><b>约束求解</b>：求 \(\lambda\)，使软约束方程与摩擦锥同时满足。</li>
+  <li><b>积分</b>：\(v^{n+1}=v^n+hM^{-1}(\tau+J^\top\lambda-c)\)，再积分位置。</li>
+</ol>
+
+<p>注意第 3 步：因为要频繁计算 \(M^{-1}x\)（组装 \(A=JM^{-1}J^\top\) 时），MuJoCo 维护的是稀疏分解而非显式逆矩阵。这是它能在毫秒级完成几十个自由度机器人仿真的关键工程细节。</p>
+
+<h3 id="mj-soft">5.2 软约束模型：为什么接触允许“陷进去一点”</h3>
+
+<p>MuJoCo 不追求硬约束 \(g=0\)，而是让约束加速度趋向一个“参考加速度”：</p>
+
+\[
+a_1 + d\,\big(b\,v + k\,r\big) = (1-d)\,a_0 .
+\]
+
+<p>这里 \(a_1\) 是受约束后的加速度，\(a_0\) 是无约束加速度，\(r\) 是约束残差（穿透为负），\(v\) 是约束速度，\(d\in(0,1)\) 是<b>阻抗</b>（impedance）。含义是：约束以权重 \(d\) 把系统拉向“弹簧-阻尼”目标 \(-(bv+kr)\)，同时保留 \((1-d)\) 的自由加速度。\(d=1\) 是硬约束，\(d<1\) 允许违反。</p>
+
+<p>参数 <code>solref</code> 用“时间常数 \(\tau\) + 阻尼比 \(\zeta\)”参数化弹簧-阻尼：</p>
+
+\[
+b=\frac{2}{d_w\,\tau},\qquad
+k=\frac{d(r)}{d_w^2\,\tau^2\,\zeta^2},
+\]
+
+<p>其中 \(d_w\) 是 <code>solimp</code> 给出的最大阻抗，\(d(r)\) 是随穿透深度从 \(d_0\) 上升到 \(d_w\) 的 sigmoid。静止时 \(a_1=v=0\)，可解出穿透量：</p>
+
+\[
+|r|=\frac{(1-d)\,a_0\,\tau^2\zeta^2}{d^2}.
+\]
+
+<p>代入默认参数 \(a_0=9.81\)、\(\tau=0.02\)、\(\zeta=1\)、\(d\approx0.91\)，得到约 \(0.37\) mm。5.1 节冒烟测试中方块停在 0.0499 m，穿透只有 0.1 mm 量级，差异来自接触几何（面-面接触被离散成多个接触点）与 <code>solimp</code> 的实际取值；机制相同，量级一致。这个公式解释了一个常见困惑：</p>
+
+<div class="callout warn">
+  <div class="t">为什么增加迭代次数不能减少穿透？</div>
+  静止穿透由 \(d\)、\(\tau\)、\(\zeta\) 决定，是<b>物理参数</b>；迭代次数只决定“有没有把方程解准”。一旦求解器收敛，再多的迭代也不会让物体浮起来。想减小穿透，应当减小 <code>timeconst</code>（但不小于 \(2h\)）或提高 <code>solimp</code> 的 \(d_0\)。
+</div>
+
+<h3 id="mj-qp">5.3 Delassus 矩阵与凸二次规划</h3>
+
+<p>把约束力写成 \(f\)，约束加速度 \(a_1=a_0+A f\)，代入 5.2 的软约束方程，得到每个约束行的线性关系：</p>
+
+\[
+A f = -d\,\big(a_0 + b v + k r\big).
+\]
+
+<p>对所有约束行联立，就是求解</p>
+
+\[
+\min_{f\in\mathcal{K}}\ \tfrac12 f^\top A f + f^\top c,
+\qquad c = a_0 + b v + k r,
+\]
+
+<p>其中 \(\mathcal{K}\) 是可行锥：法向 \(f_n\ge0\)、切向 \(|f_t|\le\mu f_n\)。这是一个凸 QP（\(A\) 对称半正定，加正则后正定）。无摩擦时它退化为 LCP：\(0\le f\perp(Af+c)\ge0\)。</p>
+
+<p>关键点：<b>软约束把 LCP 变成了 QP</b>。硬 LCP 的可行域是非凸的（互补条件），摩擦情形甚至是 NP-hard；而 QP 是凸的，可以用 PGS、CG、Newton 任意一种方法求解，并且解唯一。MuJoCo 的设计哲学正是：用一点点物理上真实的柔性，换来数值上的凸性与鲁棒性。</p>
+
+<h3 id="mj-pgs">5.4 PGS：逐行坐标下降，以及它为什么慢</h3>
+
+<p>投影 Gauss-Seidel 把 QP 按约束行分解。对第 \(i\) 行，固定其他行，精确最小化：</p>
+
+\[
+\frac{\partial}{\partial f_i}\Big(\tfrac12 f^\top Af+c^\top f\Big)=(Af+c)_i+A_{ii}\,\delta_i=0
+\;\Rightarrow\;
+\delta_i=-\frac{(Af+c)_i}{A_{ii}}.
+\]
+
+<p>再投影到可行集（单边约束取 \(\max(0,\cdot)\)，摩擦行投影到锥内），得到更新</p>
+
+\[
+f_i \leftarrow \operatorname{proj}_{\mathcal{K}_i}\!\left(f_i-\frac{(Af+c)_i}{A_{ii}}\right).
+\]
+
+<p>每次扫描的代价是 \(O(n_c\cdot n_v)\)（\(n_c\) 约束数、\(n_v\) 自由度），极其便宜；但它只利用对角信息，收敛速度由矩阵的非对角耦合决定。对两行系统，误差每步乘上</p>
+
+\[
+\rho=\left(\frac{A_{12}}{A_{11}}\right)^2
+\]
+
+<p>（对角相等时）。当两个接触点通过刚体强耦合（例如细高盒子、堆叠箱子），\(A_{12}\to A_{11}\)，\(\rho\to1\)，PGS 几乎不收敛。这正是第 7 章实测中 PGS 需要 40+ 次迭代的原因。</p>
+
+<p>工程上 MuJoCo 还会做：warm-start（用上一步的 \(f\) 作初值）、按约束类型分组扫描、对摩擦行做锥投影。这些让 PGS 在“接触少、耦合弱”的机器人场景里通常 10 次扫描就够用——MuJoCo 文档也明确说这是经验值。</p>
+
+<h3 id="mj-newton">5.5 Newton 法与 CG：利用二阶信息</h3>
+
+<p>Newton 法把 QP 的 KKT 条件当作非线性方程组，用精确 Hessian \(A\) 做 Newton 步：</p>
+
+\[
+A_{AA}\,\delta f_A = -(Af+c)_A,
+\]
+
+<p>其中 \(A\) 是当前活跃约束集合。每步解一个 \(|A|\times|A|\) 的线性系统（用 \(M\) 的稀疏分解 + Cholesky），再做线搜索、检查乘子符号（负则释放该约束），迭代直到活跃集稳定。对凸 QP，活跃集法在有限步内收敛；实践中对堆叠接触通常 1–3 次。</p>
+
+<p>CG 则解 \(Af=-c\)（\(A\) 正定），只需矩阵-向量乘 \(Af=J(M^{-1}(J^\top f))\)，内存 \(O(n_c)\)，收敛速率由条件数 \(\kappa(A)\) 决定。它在“约束多但耦合中等”的场景里是很好的折中。</p>
+
+<div class="callout">
+  <div class="t">复杂度对比</div>
+  PGS 每次扫描 \(O(n_c n_v)\)，收敛慢但单步便宜；Newton 每步要分解 \(A\)（\(O(n_c^3)\)）或做多次 \(M^{-1}\) 求解，单步贵但迭代次数极少。约束规模小、耦合强时 Newton 赢；约束极多、彼此独立时 PGS 赢。
+</div>
+
+<h3 id="mj-friction">5.6 摩擦锥：pyramidal vs elliptic</h3>
+
+<p>MuJoCo 支持两种摩擦锥离散：</p>
+
+<ul>
+  <li><b>pyramidal</b>（默认）：用 4 条切向约束近似圆锥，约束是线性的，PGS/Newton 都好处理；代价是摩擦各向异性（对角方向摩擦偏大）。</li>
+  <li><b>elliptic</b>：直接用 \(|f_t|\le\mu f_n\) 的二阶锥，物理更准确，但需要锥投影，求解更贵。</li>
+</ul>
+
+<p><code>impratio</code> 控制切向与法向约束的阻抗比：它把法向“软度”与切向“软度”解耦，使摩擦系数在数值上更接近设定值。默认 1.0；MuJoCo 文档建议接触丰富的场景适当提高到 5–10。</p>
+
+<h3 id="mj-newton-api">5.7 Newton 里的 MuJoCo 后端：支持什么、不支持什么</h3>
+
+<p>阅读 <code>newton/_src/solvers/mujoco/solver_mujoco.py</code> 可以直接确认边界（这些是代码事实，不是推测）：</p>
+
+<table>
+  <thead><tr><th>选项</th><th>Newton 的 SolverMuJoCo</th><th>说明</th></tr></thead>
+  <tbody>
+    <tr><td><code>solver</code></td><td>CG / Newton</td><td>源码注释：<code>"CG=1, Newton=2. PGS (0) is not supported."</code> mujoco_warp 未实现 PGS</td></tr>
+    <tr><td><code>integrator</code></td><td>euler / rk4 / implicit / implicitfast / discrete</td><td>默认 <code>implicitfast</code></td></tr>
+    <tr><td><code>cone</code></td><td>pyramidal / elliptic</td><td>默认 <code>pyramidal</code></td></tr>
+    <tr><td><code>impratio</code></td><td>浮点</td><td>默认 1.0</td></tr>
+    <tr><td><code>use_mujoco_cpu</code></td><td>bool</td><td>True 时走原生 MuJoCo C 后端，单 world、必须使用 MuJoCo 自带碰撞管线</td></tr>
+    <tr><td><code>njmax</code> / <code>nconmax</code></td><td>int</td><td>GPU 后端需要预分配约束容量</td></tr>
+    <tr><td>确定性</td><td>CPU 完全确定；GPU 部分确定</td><td>Warp 的确定性模式不直接套用到 mujoco_warp 内核</td></tr>
+  </tbody>
+</table>
+
+<p>这不是 Newton 的包装层限制：<code>mujoco_warp/_src/types.py</code> 的 <code>SolverType</code> 枚举里直接写着 <code># unsupported: PGS</code>，只枚举了 <code>CG</code> 与 <code>NEWTON</code>。因此“配置 MuJoCo 求解器”在 GPU 上实际使用的是 <b>CG 或 Newton</b>；如果你在阅读 MuJoCo 文档时看到 PGS 的调参建议，在 Newton 的 GPU 路径上并不适用。</p>
+
+<!-- ============================================================ -->
+<h2 id="others"><span class="num">06</span>其他求解器：公式与推导</h2>
+
+<h3 id="xpbd">6.1 XPBD：把刚度写进柔度，而不是迭代次数</h3>
+
+<p>XPBD（Extended Position-Based Dynamics）源自 Macklin 等 2016 年的论文。它从隐式 Euler 的 KKT 系统出发，但把约束当作“可柔”的：</p>
+
+\[
+M\,\frac{x^{n+1}-\tilde x}{h^2}=-\nabla U(x^{n+1})+J^\top\lambda,\qquad
+C(x^{n+1})+\alpha\,\lambda=0,
+\]
+
+<p>其中 \(\tilde x=x^n+h v^n+h^2M^{-1}f_{\rm ext}\) 是惯性预测，\(\alpha=1/k\) 是柔度（compliance，单位 m/N）。对 \(x\) 线性化并消元（记 \(H=M/h^2+\nabla^2U\)）：</p>
+
+\[
+\Delta\lambda=-\frac{C+\tilde\alpha\,\lambda-JH^{-1}g}{JH^{-1}J^\top+\tilde\alpha},
+\qquad \tilde\alpha=\frac{\alpha}{h^2}.
+\]
+
+<p>XPBD 做两个近似：忽略势能的 Hessian（\(H^{-1}\approx M^{-1}\)），并逐约束做 Gauss-Seidel。于是得到代码里的形式（与 Newton 的 <code>xpbd/kernels.py</code> 完全一致）：</p>
+
+\[
+\Delta\lambda_i=
+-\frac{C_i+\tilde\alpha\,\lambda_i+\gamma\,\nabla C_i^\top v}
+{(1+\gamma)\sum_j w_j|\nabla_j C_i|^2+\tilde\alpha},
+\qquad
+\tilde\alpha=\frac{1}{k h^2},\quad
+\gamma=\frac{k_d}{k h}.
+\]
+
+<p>其中 \(w_j=1/m_j\)，\(\gamma\) 项是阻尼（\(k_d\) 为阻尼系数）。位置更新为 \(x_j\leftarrow x_j+w_j\,\Delta\lambda_i\,\nabla_j C_i\)，速度由 \((x^{n+1}-x^n)/h\) 反推。</p>
+
+<div class="callout">
+  <div class="t">为什么这是“扩展”PBD</div>
+  普通 PBD 相当于 \(\alpha=0\)：每次迭代都把约束完全投影掉，于是“表观刚度”随迭代次数和步长变化——迭代越多越硬，且没有物理单位。XPBD 引入 \(\alpha\) 后，收敛解满足 \(C=-\alpha\lambda\)，即力与变形的关系由 \(k\) 唯一确定，与迭代次数无关；迭代次数只影响你多接近这个解。
+</div>
+
+<p>第 7.3 节的实验会直接量出这个性质：\(k=10^3\) 与 \(10^4\) 的链条在 8 次迭代后应变就稳定在各自平台，而 \(\alpha=0\) 的 PBD 应变随迭代持续下降。</p>
+
+<h3 id="vbd">6.2 VBD：把整个时间步当作一次最小化</h3>
+
+<p>VBD（Vertex Block Descent，Chen et al. 2024）把隐式 Euler 写成能量最小化：</p>
+
+\[
+G=\sum_i\frac{m_i}{2h^2}\|x_i-y_i\|^2
++\sum_b\Big[\frac{m_b}{2h^2}\|c_b-c_b^*\|^2+\frac{1}{2h^2}\theta_b^\top I_b\theta_b\Big]
++\sum_e E_e(x),
+\]
+
+<p>其中 \(y_i=x_i+h(v_i+h(g+f_i^{\rm ext}/m_i))\) 是惯性预测。对每个粒子块（3 自由度）或刚体块（6 自由度），固定邻居，做一次 Newton 步：</p>
+
+\[
+\Delta x_i=-H_i^{-1}g_i,\qquad
+H_i=\frac{m_i}{h^2}\mathbf 1+\sum_{e\ni i}\frac{\partial^2E_e}{\partial x_i^2}.
+\]
+
+<p>粒子用 3×3 求解，刚体用 6×6（\(\operatorname{diag}(m_b/h^2\mathbf 1_3,\ I_b/h^2)\) 加能量项）并用 LDLᵀ 分解。块按颜色分组：同色块不共享单元，因此可以并行（Jacobi），颜色之间是 Gauss-Seidel。每次块求解都让 \(G\) 单调下降（Hessian 投影为正定），这是 VBD 无条件稳定的来源。</p>
+
+<p>与 XPBD 的区别：XPBD 逐约束投影位置，VBD 逐块解一个带惯性的局部二次型；VBD 的刚度来自能量函数的真实 Hessian，因此在超大时间步（比如布料 1/30 s）下仍然稳定，而 XPBD 需要很多子步。</p>
+
+<h3 id="featherstone">6.3 Featherstone：O(n) 递归动力学</h3>
+
+<p>Featherstone 用空间向量（twist \(v=[\omega;v_O]\)、wrench \(f=[n;f_O]\)）描述刚体，核心是三个递归：</p>
+
+<ul>
+  <li><b>RNEA</b>（逆动力学）：正向传播速度/加速度，反向累加力，\(O(n)\) 求出 \(\tau=M\ddot q+c\)。</li>
+  <li><b>ABA</b>（前向动力学）：正向传播关节空间惯量，反向传播铰接体惯量，再做一次正向加速度回代，\(O(n)\) 求出 \(\ddot q\)。</li>
+  <li><b>CRBA</b>：组装 \(M(q)\)，\(O(n^2)\)，用于需要显式质量矩阵的求解器。</li>
+</ul>
+
+<p>ABA 的三步可以写成：</p>
+
+\[
+\begin{aligned}
+\text{forward: }& v_i=X_{\lambda(i)}^\top v_{\lambda}+S_i\dot q_i,\quad
+p_i^A=v_i\times^*I_iv_i-f_i^{\rm ext},\\
+\text{backward: }& U_i=I_i^AS_i,\ d_i=S_i^\top U_i,\ u_i=\tau_i-S_i^\top p_i^A,\\
+& I_{\lambda}^A\mathrel{+}=I_i^A-U_iU_i^\top/d_i,\quad
+p_\lambda^A\mathrel{+}=p_i^A+I_i^Ac_i+U_i(u_i/d_i),\\
+\text{forward: }& \ddot q_i=(u_i-U_i^\top a_\lambda)/d_i,\quad
+a_i=a_\lambda+c_i+S_i\ddot q_i.
+\end{aligned}
+\]
+
+<p>Newton 的 <code>SolverFeatherstone</code> 在此之上加了粒子/软体耦合与可微路径（basic 级），是研究型工作流里最“透明”的刚体求解器。</p>
+
+<h3 id="semi">6.4 SemiImplicit：最短的求解器</h3>
+
+<p>半隐式 Euler 不做约束求解，接触用罚函数：</p>
+
+\[
+v^{n+1}=v^n+hM^{-1}\big(\tau+J^\top(-k g-c\dot g)\big),\qquad
+q^{n+1}=q^n+h v^{n+1}.
+\]
+
+<p>它保辛、实现简单、天然可微，是 diffsim 示例的默认后端；代价是刚性接触需要很小的 \(h\)，且穿透与刚度参数强耦合。在 Newton 里它同时支持刚体、粒子、布料与软体。</p>
+
+<h3 id="kamino">6.5 Kamino：最大坐标 + Moreau-Jean 时间步进</h3>
+
+<p>Kamino 面向“机械装配体”：运动学闭环、过约束、硬摩擦接触、可恢复冲击。它用最大坐标，把一步写成速度层的锥互补问题：</p>
+
+\[
+v^+=v_{\rm free}+M^{-1}J^\top\lambda,\qquad
+0\le\lambda\ \perp\ (Jv^++b)\in\mathcal{K}^*,
+\]
+
+<p>其中 \(\mathcal{K}^*\) 是摩擦锥的对偶锥。Kamino 提供三种后端：<b>PADMM</b>（默认，近端 ADMM，稠密 Jacobian，等式/不等式一起解，最稳）、<b>SCC</b>（分裂约束耦合，稀疏 Jacobian，交替解等式与不等式，更快但不等式精度略低）、<b>LOX</b>（实验性，速度层原始分裂 + ADMM 共识）。</p>
+
+<p>对含闭环的机构，Delassus 矩阵可能奇异，Kamino 会检测并给出诊断；这也是它比 MuJoCo 更适合“连杆机构”而非“树状机器人”的原因。</p>
+
+<h3 id="steel">6.6 Steel：Skild AI 的广义坐标求解器</h3>
+
+<p>Steel 用广义坐标 + 半隐式积分 + 隐式关节驱动，约束（接触、关节限位）用<b>矩阵自由的投影 Gauss-Seidel</b> 扫描，CPU 与 CUDA 都能跑。它的一大特色是 <b>friction patches</b>：每个接触维护一个锚点/补丁，把静摩擦的“黏着”建模为可优化的锚点位置，从而在较少迭代下获得稳定的静摩擦。Steel 的文档与 PhysX 迁移指南由 Skild 维护，Newton 只做集成。</p>
+
+<h3 id="mpm">6.7 Implicit MPM：沙、雪与弹塑性</h3>
+
+<p>物质点法把材料离散成粒子（携带质量、体积、形变梯度 \(F\)），每步：</p>
+
+<ol>
+  <li><b>P2G</b>：把粒子质量/动量/仿射速度（APIC）散射到背景网格；</li>
+  <li><b>网格求解</b>：在网格上解动量方程，应力由本构模型给出；</li>
+  <li><b>G2P</b>：把网格速度插值回粒子，更新 \(F\) 与位置。</li>
+</ol>
+
+<p>Newton 的 Implicit MPM 在网格步用<b>隐式</b>格式，并对弹塑性流变（Drucker-Prager 屈服、返回映射）做投影 Newton 迭代。这使它能用较大的时间步模拟沙堆坍塌、雪、黏土，而不会像显式 MPM 那样爆掉。代价是每步需求解一个非线性系统，且不支持刚体。</p>
+
+<h3 id="style3d">6.8 Style3D：投影动力学 + 仿射体</h3>
+
+<p>投影动力学（Projective Dynamics）把隐式步写成“惯性项 + 二次能量项”的最小化，用局部投影（对每个单元做 SVD/极分解，把形变投影到可行流形）与全局线性求解交替。它对布料非常高效，且大步骤稳定。Style3D 在此基础上加入<b>仿射体动力学</b>（ABD）：自由刚体不再是 6 自由度，而是 12 自由度的仿射变换 \(x=AX+t\)，再用约束把 \(A\) 拉回旋转群；这样刚体与布料的接触可以在同一套粒子-形状耦合里处理。</p>
+
+<h3 id="coupled">6.9 耦合求解：ADMM 把多个求解器粘起来</h3>
+
+<p>当场景里既有机器人又有布料/沙子时，Newton 允许每个求解器“认领”一部分 body，通过共享的界面变量交换力与位姿。耦合框架用 ADMM（交替方向乘子法）做一致性迭代：每个子求解器解自己的局部问题，再对界面速度/位置做近端校正，直到一致。它位于 <code>newton.solvers.experimental.coupled</code>，是 Newton 相比单一引擎最有想象力的部分。</p>
+
+<!-- ============================================================ -->
+<h2 id="cases"><span class="num">07</span>数值案例：三种求解过程，三组实测数据</h2>
+
+<p>下面三个实验都可以在 <code>experiments/</code> 下用 <code>.venv/bin/python &lt;script&gt;</code> 重跑。数据不是示意值，而是本机真实输出。</p>
+
+<h3>7.1 两接触点 LCP：PGS 的几何收敛 vs Newton 的一步到位</h3>
+
+<p>这是一个用于教学复现的解析模型（不是 MuJoCo 内部的约束矩阵，后者的接触更多、结构更复杂）。构造一个二维细高盒子：\(m=1\)、\(I=10^{-3}\)、两个接触点在 \(x=\pm0.2\)。于是</p>
+
+\[
+A=\begin{pmatrix}1+\frac{a^2}{I} & 1-\frac{a^2}{I}\\[2pt] 1-\frac{a^2}{I} & 1+\frac{a^2}{I}\end{pmatrix}
+=\begin{pmatrix}41 & -39\\ -39 & 41\end{pmatrix},\qquad
+b=\begin{pmatrix}-9.81\times10^{-3}\\ -9.81\times10^{-3}\end{pmatrix}.
+\]
+
+<p>精确解为每个接触点 \(\lambda=4.905\times10^{-3}\)。PGS 的残差 \(\|\min(\lambda,w)\|_\infty\) 随迭代：</p>
+
+<table>
+  <thead><tr><th class="num">迭代次数</th><th class="num">1</th><th class="num">10</th><th class="num">30</th><th class="num">60</th></tr></thead>
+  <tbody>
+    <tr><td>PGS 残差</td><td class="num">1.8e-2</td><td class="num">7.4e-3</td><td class="num">1.0e-3</td><td class="num">5.0e-5</td></tr>
+  </tbody>
+</table>
+
+
+<p>把前五次扫描的乘子逐次写出来，可以看清 PGS 在做什么（精确解 \(\lambda_1=\lambda_2=4.905\times10^{-3}\)）：</p>
+
+<table>
+  <thead><tr><th class="num">扫描 k</th><th class="num">\(\lambda_1\)</th><th class="num">\(\lambda_2\)</th><th class="num">残差 \(\|\min(\lambda,w)\|_\infty\)</th></tr></thead>
+  <tbody>
+    <tr><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">9.81e-3</td></tr>
+    <tr><td class="num">1</td><td class="num">2.39e-4</td><td class="num">4.67e-4</td><td class="num">1.82e-2</td></tr>
+    <tr><td class="num">2</td><td class="num">6.83e-4</td><td class="num">8.89e-4</td><td class="num">1.65e-2</td></tr>
+    <tr><td class="num">5</td><td class="num">1.78e-3</td><td class="num">1.93e-3</td><td class="num">1.22e-2</td></tr>
+    <tr><td class="num">60</td><td class="num">4.90e-3</td><td class="num">4.91e-3</td><td class="num">5.0e-5</td></tr>
+  </tbody>
+</table>
+
+<p>注意第一次扫描后残差反而短暂变大：PGS 先单独把 \(\lambda_1\) 推到满足第一行，却因此让第一行的速度过了头（\(w_1<0\)），随后才被第二行拉回。每次扫描只把每个乘子向解推进约 \(1/41\)，这正是 \(\rho\approx0.9\) 的直观含义；Newton 则同时解所有行，一次到位。</p>
+
+<p>实测的收敛比 \(\rho=0.9048\)，与理论值 \((A_{12}/A_{11})^2=(39/41)^2=0.9048\) 完全吻合——这说明 PGS 的慢不是实现问题，而是算法只用对角信息。Newton 活跃集法一次线性求解就得到精确解 \(4.905\times10^{-3}\)。</p>
+
+<figure class="figure">
+  <img src="figures/lcp_pgs.svg" alt="PGS residual">
+  <figcaption><b>图 5</b>　PGS 残差随迭代呈几何下降（斜率由 \(\rho=0.905\) 决定），要 60 次才到 \(10^{-5}\)；Newton 一步得到机器精度。注意这是“两个接触点强耦合”的病态例子，普通机器人场景 PGS 通常 10 次以内。</figcaption>
+</figure>
+
+<h3>7.2 真实 MuJoCo：4 层箱子堆叠，Newton 只要 1 次迭代</h3>
+
+<p>用已安装的 MuJoCo 4.1（CPU）搭 4 个 10 cm 箱子，从不同高度下落堆叠，600 步（dt = 2 ms），对比 PGS / CG / Newton，记录每步实际迭代次数（收敛容差用 MuJoCo 默认值，不人为设为 0）：</p>
+
+<table>
+  <thead>
+    <tr><th>求解器</th><th class="num">迭代上限 5<br>平均迭代 / 最终穿透</th><th class="num">上限 20<br>平均迭代 / 最终穿透</th><th class="num">上限 100<br>平均迭代 / 最终穿透</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>PGS</td><td class="num">4.1 / 2.02 mm</td><td class="num">16.2 / 0.39 mm</td><td class="num">44.3 / 0.48 mm</td></tr>
+    <tr><td>CG</td><td class="num">1.6 / 0.48 mm</td><td class="num">2.5 / 0.48 mm</td><td class="num">2.6 / 0.48 mm</td></tr>
+    <tr><td>Newton</td><td class="num">0.7 / 0.48 mm</td><td class="num">0.7 / 0.48 mm</td><td class="num">0.7 / 0.48 mm</td></tr>
+  </tbody>
+</table>
+
+<figure class="figure">
+  <img src="figures/mujoco_iters.svg" alt="MuJoCo solver iterations">
+  <figcaption><b>图 6</b>　左：每步平均迭代次数；右：最终静止穿透。Newton 用不到 1 次迭代（很多步 warm-start 后直接满足容差）就达到 0.48 mm 的穿透；PGS 在 5 次上限时迭代不足，残留 2.02 mm 穿透，即使给到 100 次上限，平均仍要 44 次。</figcaption>
+</figure>
+
+<p>三个可以直接读出的结论：</p>
+
+<ol>
+  <li><b>穿透的“地板”是物理参数，不是迭代次数。</b> 三种求解器收敛后都停在 0.48 mm，因为 <code>solref</code>/<code>solimp</code> 决定了软约束的静止穿透；PGS 在 5 次迭代时更深的 2.02 mm 才是“没解准”。</li>
+  <li><b>强耦合堆叠是 PGS 的逆风局。</b> 4 个接触通过同一串刚体耦合，\(A\) 的非对角项接近对角项，PGS 的谱半径接近 1；Newton 用完整 Hessian 一步修正所有接触。</li>
+  <li><b>CG 是稳健的中间选项。</b> 它只需 2–3 次迭代，代价是每次迭代要做 \(J(M^{-1}(J^\top f))\) 的矩阵-向量乘。</li>
+</ol>
+
+<div class="callout blue">
+  <div class="t">GPU 上的含义</div>
+  批量仿真（几千个 world）里，单次迭代的并行效率比迭代次数更重要。mujoco_warp 选择只实现 CG/Newton，而不是 PGS，正是因为 PGS 的串行行扫描在 GPU 上难以高效并行；Newton 的稠密/稀疏分解则可以利用 GPU 的批处理能力。
+</div>
+
+<h3>7.3 XPBD：柔度让刚度与迭代次数解耦</h3>
+
+<p>8 段距离约束链，顶端固定，质量各 1 kg，\(L_0=0.1\) m，\(g=9.81\)，\(h=1/60\) s，跑 240 步后测最大应变 \(|C|/L_0\)。对每个 \(k\) 改变每子步的 Gauss-Seidel 迭代次数：</p>
+
+<table>
+  <thead>
+    <tr><th>迭代次数</th><th class="num">1</th><th class="num">2</th><th class="num">4</th><th class="num">8</th><th class="num">16</th><th class="num">32</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>\(k=10^3\)（\(\alpha=1/k\)）</td><td class="num">1.13</td><td class="num">0.971</td><td class="num">0.852</td><td class="num">0.8475</td><td class="num">0.8475</td><td class="num">0.8475</td></tr>
+    <tr><td>\(k=10^4\)</td><td class="num">0.273</td><td class="num">0.155</td><td class="num">0.103</td><td class="num">0.0828</td><td class="num">0.0787</td><td class="num">0.0785</td></tr>
+    <tr><td>\(k=10^6\)</td><td class="num">0.193</td><td class="num">0.0920</td><td class="num">0.0432</td><td class="num">0.0196</td><td class="num">0.00847</td><td class="num">0.00335</td></tr>
+    <tr><td>\(\alpha=0\)（普通 PBD）</td><td class="num">0.192</td><td class="num">0.0914</td><td class="num">0.0427</td><td class="num">0.0191</td><td class="num">0.00794</td><td class="num">0.00277</td></tr>
+  </tbody>
+</table>
+
+<figure class="figure">
+  <img src="figures/xpbd.svg" alt="XPBD stiffness vs iterations">
+  <figcaption><b>图 7</b>　XPBD 链的应变-迭代曲线。给定柔度 \(\alpha=1/k\)，曲线在收敛后进入平台：\(k=10^3\) 停在 0.848，\(k=10^4\) 停在 0.0785，平台高度由物理刚度决定。\(\alpha=0\) 的 PBD 没有平台——迭代越多越硬，等价于“刚度是迭代次数的函数”。</figcaption>
+</figure>
+
+<p>这张表把 XPBD 的核心卖点量化了：</p>
+<ul>
+  <li>给定 \(k\)，收敛后的应变只由 \(k\) 和载荷决定（\(k=10^4\) 时约 \(8\times10^{-2}\)，与静力估算 \(8mg/(kL_0)\approx7.8\times10^{-2}\) 一致）；</li>
+  <li>增加迭代只减少“离收敛还有多远”，不会改变目标刚度；</li>
+  <li>\(\alpha=0\) 时目标本身随迭代移动，因此同一个 \(k\) 不可能复现——这正是 PBD 难以做参数标定的原因。</li>
+</ul>
+
+<div class="callout">
+  <div class="t">三个实验的共同结论</div>
+  求解器的“精度”和“物理参数”必须分开看：MuJoCo 的穿透由 <code>solref</code> 决定，XPBD 的软硬由 <code>1/k</code> 决定，迭代次数只负责把方程解到多准。理解这一点，调参时就不会把“多迭代几次”当成万能药。
+</div>
+
+<!-- ============================================================ -->
+<h2 id="choose"><span class="num">08</span>选型指南</h2>
+
+<table>
+  <thead><tr><th>你的场景</th><th>首选</th><th>理由与注意</th></tr></thead>
+  <tbody>
+    <tr><td>MJCF/URDF 机器人、强化学习</td><td>MuJoCo（GPU 用 Newton/CG）</td><td>生态最成熟；接触软参数可标定；GPU 上不支持 PGS</td></tr>
+    <tr><td>需要梯度 / 系统辨识</td><td>Featherstone 或 SemiImplicit</td><td>basic 级可微；接触梯度需要平滑</td></tr>
+    <tr><td>闭环连杆、硬接触、冲击</td><td>Kamino</td><td>PADMM 最稳；实验性 API</td></tr>
+    <tr><td>大规模并行刚体、PhysX 迁移</td><td>Steel</td><td>矩阵自由 PGS + friction patches；实验性</td></tr>
+    <tr><td>布料/软体/刚软交互</td><td>VBD</td><td>统一能量、大步骤稳定；迭代 10 次起步</td></tr>
+    <tr><td>快速布料、游戏级</td><td>XPBD / Style3D</td><td>便宜；XPBD 刚度用柔度标定</td></tr>
+    <tr><td>沙、雪、颗粒、岩土</td><td>Implicit MPM</td><td>唯一稳定选项；不支持刚体</td></tr>
+    <tr><td>机器人 + 布料/沙子</td><td>Coupled（ADMM）</td><td>实验性；先分别验证各子求解器</td></tr>
+  </tbody>
+</table>
+
+<p>调参上的三条经验（均可由上面的公式推出）：</p>
+<ol>
+  <li>MuJoCo：先固定 <code>solref</code> 的 <code>timeconst</code>（≥ 2h），再用迭代次数/求解器换精度；不要用迭代次数去“修”穿透。</li>
+  <li>XPBD：用 \(k\)（或 \(\alpha\)）定刚度，迭代次数定精度；\(k\) 要与 \(h\) 一起检查，因为 \(\tilde\alpha=1/(kh^2)\)。</li>
+  <li>VBD：默认 10 次迭代；若出现残余抖动，先加迭代，再检查能量 Hessian 的投影是否过强。</li>
+</ol>
+
+<!-- ============================================================ -->
+<h2 id="repro"><span class="num">09</span>复现与参考</h2>
+
+<h3>复现命令</h3>
+<pre><code>cd sim2real-repo
+.venv/bin/python verify_mujoco_cpu.py          # MuJoCo CPU 冒烟测试
+cd experiments
+../.venv/bin/python lcp_pgs.py                 # 7.1
+../.venv/bin/python mujoco_stack.py            # 7.2
+../.venv/bin/python xpbd_chain.py              # 7.3
+../.venv/bin/python plots.py                   # 重画全部 SVG</code></pre>
+
+<h3>主要参考</h3>
+<ul class="small">
+  <li>Newton 源码与文档：<code>newton-physics/newton</code>，求解器指南 <code>docs/solvers/index.rst</code>、<code>docs/solvers/mujoco.rst</code>、<code>docs/solvers/vbd.rst</code>。</li>
+  <li>MuJoCo 计算章节：E. Todorov, <i>Analytically-invertible dynamics with contacts and constraints</i> (2014)；官方文档 “Computation” 与 “Solver parameters”。</li>
+  <li>XPBD：M. Macklin, M. Müller, N. Chentanez, <i>XPBD: Position-Based Simulation of Compliant Constrained Dynamics</i> (2016)。</li>
+  <li>VBD：A. H. Chen, Z. Liu, Y. Yang, C. Yuksel, <i>Vertex Block Descent</i> (SIGGRAPH 2024)。</li>
+  <li>Featherstone：R. Featherstone, <i>Rigid Body Dynamics Algorithms</i> (2008)。</li>
+  <li>MPM：M. Li et al., <i>Implicit Particle-based Simulation</i> / MLS-MPM 系列；Drucker-Prager 返回映射。</li>
+  <li>投影动力学：S. Bouaziz et al., <i>Projective Dynamics</i> (2014)。</li>
+</ul>
+
+<div class="footer">
+  <p>本文档由仓库源码、官方文档与本机实测数据整理。所有公式均给出符号含义与推导路径；数值均可用 <code>experiments/</code> 下脚本复现。图表为 SVG，离线可用；数学排版使用本地 KaTeX（<code>docs/vendor/katex</code>），不依赖网络。</p>
+</div>
+
+</main>
+</div>
+</body>
+</html>

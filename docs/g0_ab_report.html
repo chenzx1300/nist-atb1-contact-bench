@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NIST ATB1 · G0 进展：倾角 + 柔顺夹持（A）+ R1/R2 勘查（B）</title>
+<style>
+body{margin:0;background:#0e1217;color:#e6ecf3;font:16px/1.8 -apple-system,"Noto Sans CJK SC","PingFang SC",sans-serif}
+.wrap{max-width:1000px;margin:0 auto;padding:34px 22px 90px}
+h1{font-size:26px;margin:0 0 4px} h2{font-size:20px;margin:34px 0 8px;color:#9fcbff;border-left:4px solid #3d7eea;padding-left:10px}
+h3{font-size:16.5px;margin:16px 0 6px;color:#cfe3ff}
+.sub{color:#8a97a6;font-size:13.5px}
+.card{background:#161b22;border:1px solid #26303c;border-radius:12px;padding:14px 16px;margin:12px 0}
+table{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0}
+td,th{border-bottom:1px solid #25303c;padding:6px 6px;text-align:left;vertical-align:top}
+th{color:#8a97a6;font-weight:600}
+.ok{color:#58d18a}.warn{color:#f0b34a}.bad{color:#f2706e}.mute{color:#8a97a6}
+code{background:#1d2530;padding:1px 6px;border-radius:5px;font-size:13px;color:#ffd9a0}
+ul{margin:6px 0 6px 20px;padding:0} li{margin:4px 0}
+.figure{background:#12171d;border:1px solid #222c37;border-radius:10px;padding:10px;margin:10px 0}
+.figcap{color:#8a97a6;font-size:12.5px;padding-top:4px}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;background:#223348;color:#9fcbff;margin-right:6px}
+.pass{background:#16301f;color:#7fe0a2}.fail{background:#33191a;color:#ff9b98}.xx{background:#2e2a16;color:#f0c46a}
+a{color:#7fb5ff}
+</style></head><body><div class="wrap">
+<h1>NIST ATB1 · G0 进展：A 完成，B 勘查完成</h1>
+<div class="sub">2026-12-26 · 代码 <code>~/sim2real/benchmarks/nist_atb1/v1</code> · 结果 <code>results/panda_tilt_sweep.json</code><br><span class="warn">注：本页表格是首轮（预稳定 0.2 s）的数字；当前代码（0.4 s）已整表重跑，最新数字见 <a href="paper_rigid_report.html">论文式验证报告</a>（barrier 格子与通过/失败判定不变，软接触卡住深度有 1.4→2.1 mm 的漂移）。</span></div>
+
+<h2>一、A：1° 倾角 + 柔顺夹持已跑完（32 格）</h2>
+<div class="card">改动：<code>sim/panda_insert.py</code> 新增 <code>--tilt</code>（绕世界 y 轴倾斜，落在偏移平面内）与 <code>--compliant</code>（钉在手上的 4 自由度弹簧夹持器：x/y 滑动 k=200 N/m，rx/ry 转动 k=20 N·m/rad，ζ≈0.3）。IK 改成**盯销尖**而不是盯手，否则 1° 倾斜会让销尖悄悄偏出孔轴约 1.9 mm。新增 <code>sim/run_tilt_sweep.py</code>。</div>
+
+<div class="figure">
+<table>
+<tr><th>倾角</th><th>夹持</th><th>接触</th><th>0.00 mm</th><th>0.05 mm</th><th>0.08 mm</th><th>0.10 mm</th></tr>
+<tr><td>0°</td><td>刚性</td><td>soft</td><td class="ok">2.94</td><td class="ok">2.94</td><td class="bad">1.43 ✗</td><td class="bad">1.48 ✗</td></tr>
+<tr><td>0°</td><td>刚性</td><td>barrier</td><td class="ok">2.94</td><td class="ok">2.95</td><td class="ok">2.95</td><td class="ok">2.95</td></tr>
+<tr><td>0°</td><td>柔顺</td><td>soft</td><td class="ok">2.94</td><td class="ok">2.94</td><td class="ok">2.94</td><td class="ok">2.94</td></tr>
+<tr><td>0°</td><td>柔顺</td><td>barrier</td><td class="warn">不稳</td><td class="warn">不稳</td><td class="warn">不稳</td><td class="warn">不稳</td></tr>
+<tr><td>1°</td><td>刚性</td><td>soft</td><td class="ok">2.94</td><td class="bad">2.04 ✗</td><td class="bad">2.03 ✗</td><td class="bad">0.00 ✗ 卡死</td></tr>
+<tr><td>1°</td><td>刚性</td><td>barrier</td><td class="ok">2.94</td><td class="ok">2.95</td><td class="ok">2.95</td><td class="ok">2.96</td></tr>
+<tr><td>1°</td><td>柔顺</td><td>soft</td><td class="ok">2.94</td><td class="ok">2.93</td><td class="ok">2.93</td><td class="ok">2.93</td></tr>
+<tr><td>1°</td><td>柔顺</td><td>barrier</td><td class="warn">不稳</td><td class="warn">不稳</td><td class="warn">不稳</td><td class="warn">不稳</td></tr>
+</table>
+<div class="figcap">表内数字 = 最终插入深度（mm），≥2.5 为严格成功。PGS、5 mm/s、dt=0.5 ms。4 个刚性格子与 12-14 的旧表逐位一致（复现通过）。</div>
+</div>
+
+<div class="card"><b>三条发现</b>
+<ul>
+<li><b>倾角让对比更漂亮。</b> 刚性夹持下，1° 倾角让 soft 在 0.05 mm 就失败（2.04 mm、11 N），barrier 仍然四格全过（2.95 mm、0 µm 穿透、力 ≤ 4.2 N）—— barrier 的楔形力把销子「扶正」了。</li>
+<li><b>柔顺夹持器让 soft 全过</b>（1° × 0.10 mm 也插到 2.93 mm），代价是 24–50 µm 的软接触穿透。也就是说 <b>柔顺和 barrier 是两种不同的解药，效果部分重叠</b>；写文章要分开报，不能叠成一条 claim。</li>
+<li><b>R3 显式 barrier 撑不住柔顺夹持。</b> 8 个格子全部发散（穿透 1.4–2.0 mm、力 1.6–3.0 kN、铰链顶到限位）。把时间步降到 0.1 ms / 0.05 ms 依然发散（0.10 mm 偏移下峰值 2026 N / 2142 N）—— 原因是 barrier 刚度 O(1e5) N/m 压在 200 N/m 的弹簧上、销子只有 ~1 g，显式积分必然失稳。这是目前最硬的证据：<b>R3 只能当临时方案，R1/R2 必须上真正的隐式 barrier</b>。</li>
+</ul></div>
+
+<h2>二、B：R1 / R2 源码勘查（已写 <code>research/B_SPIKE_R1_R2.md</code>）</h2>
+<div class="card">
+<table>
+<tr><th>问题</th><th>答案</th><th>出处</th></tr>
+<tr><td>VBD 有刚体–刚体 barrier 吗？</td><td class="bad">没有</td><td><code>solvers/vbd/solver_vbd.py:492</code>（只有刚体–粒子的 <code>rigid_soft_contact_use_log_barrier</code>，默认 False）</td></tr>
+<tr><td>刚体–刚体能选什么</td><td>软接触 + 摩擦 + <code>rigid_contact_history</code>（warm start）</td><td><code>solver_vbd.py:489</code></td></tr>
+<tr><td>有耦合框架吗</td><td class="ok">有</td><td><code>solvers/coupled/</code>：<code>SolverCoupledADMM</code> / <code>SolverCoupledProxy</code>；例子 <code>examples/multiphysics/example_mujoco_vbd_admm_solver.py</code>、<code>example_mujoco_franka_vbd_cable_admm_solver.py</code></td></tr>
+<tr><td>有接触类例子吗</td><td class="ok">有</td><td><code>examples/contacts/example_contacts_rj45_plug.py</code>（VBD 做 RJ45 插入）、<code>examples/vbd/example_vbd_rigid_rigid_contact.py</code></td></tr>
+<tr><td>碰撞支持真网格吗</td><td class="ok">支持</td><td><code>geometry/sdf_contact.py</code>（mesh–mesh / SDF 接触）</td></tr>
+</table>
+<b>判定</b>：R1 = 写算法（要在 VBD 的刚体接触里加 log barrier 的流形/势能/Hessian）；R2 = 有脚手架，但耦合框架只传递力，VBD 那一侧仍是软接触 —— 要走粒子网格自接触的 log barrier。<br><br>
+<b>spike 计划</b>：① R2 最小验证：把 <code>example_mujoco_vbd_admm_solver.py</code> 改成 Franka + 4 mm 销（粒子网格）+ 孔壁，跑 0.10 mm 偏移，看能否插到底 / 穿透 / CPU 步时（1–2 天）；② R1：读 <code>vbd/rigid_vbd_kernels.py</code> 的刚体接触部分，写改动清单 + 工时（1–2 天）。</div>
+
+<div class="sub" style="margin-top:26px">相关：<a href="g0_next_step.html">G0 清单与路线</a> · <a href="evaluation_plan.html">评测方案 v1</a></div>
+</div></body></html>

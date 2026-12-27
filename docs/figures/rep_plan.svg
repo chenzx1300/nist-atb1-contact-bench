@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 470" font-family="Noto Sans CJK SC, system-ui, sans-serif">
+  <rect x="0" y="0" width="1040" height="470" fill="#ffffff"/>
+  <!-- axis -->
+  <line x1="180" y1="70" x2="180" y2="420" stroke="#cbd5e1" stroke-width="1.2"/>
+  <line x1="180" y1="420" x2="1000" y2="420" stroke="#cbd5e1" stroke-width="1.2"/>
+  <!-- months -->
+  <g font-size="12" fill="#64748b" text-anchor="middle">
+    <text x="248" y="440">M1</text><text x="316" y="440">M2</text><text x="384" y="440">M3</text>
+    <text x="452" y="440">M4</text><text x="520" y="440">M5</text><text x="588" y="440">M6</text>
+    <text x="656" y="440">M7</text><text x="724" y="440">M8</text><text x="792" y="440">M9</text>
+    <text x="860" y="440">M10</text><text x="928" y="440">M11</text><text x="996" y="440">M12</text>
+  </g>
+  <g stroke="#e2e8f0" stroke-width="1">
+    <line x1="214" y1="70" x2="214" y2="420"/><line x1="282" y1="70" x2="282" y2="420"/>
+    <line x1="350" y1="70" x2="350" y2="420"/><line x1="418" y1="70" x2="418" y2="420"/>
+    <line x1="486" y1="70" x2="486" y2="420"/><line x1="554" y1="70" x2="554" y2="420"/>
+    <line x1="622" y1="70" x2="622" y2="420"/><line x1="690" y1="70" x2="690" y2="420"/>
+    <line x1="758" y1="70" x2="758" y2="420"/><line x1="826" y1="70" x2="826" y2="420"/>
+    <line x1="894" y1="70" x2="894" y2="420"/><line x1="962" y1="70" x2="962" y2="420"/>
+  </g>
+
+  <!-- rows -->
+  <g font-size="13.5" fill="#0f172a">
+    <text x="30" y="105">A 接触</text>
+    <text x="30" y="170">B 粉体</text>
+    <text x="30" y="235">C 成形</text>
+    <text x="30" y="300">D ROM/几何</text>
+    <text x="30" y="365">论文/验证</text>
+  </g>
+  <g font-size="11.2" fill="#475569">
+    <text x="100" y="122">IPC barrier</text>
+    <text x="100" y="187">C1 μ(I)</text>
+    <text x="100" y="252">J2</text>
+    <text x="100" y="317">ECM</text>
+    <text x="100" y="382">对拍</text>
+  </g>
+
+  <!-- bars: x = 180 + (month-0.5)*68 -->
+  <rect x="192" y="90" width="136" height="22" rx="5" fill="#1f6feb" opacity="0.85"/>
+  <text x="336" y="106" font-size="11" fill="#1e3a8a">3–4 周</text>
+
+  <rect x="214" y="155" width="180" height="22" rx="5" fill="#4d7c0f" opacity="0.85"/>
+  <text x="436" y="171" font-size="11" fill="#3f6212">5 周（C1+C3+C4）</text>
+
+  <rect x="418" y="220" width="204" height="22" rx="5" fill="#b45309" opacity="0.85"/>
+  <text x="650" y="236" font-size="11" fill="#78350f">3.5 周（含标定）</text>
+
+  <rect x="486" y="285" width="136" height="22" rx="5" fill="#7c3aed" opacity="0.8"/>
+  <text x="640" y="301" font-size="11" fill="#5b21b6">ECM 2 周</text>
+  <rect x="758" y="285" width="136" height="22" rx="5" fill="#7c3aed" opacity="0.45"/>
+  <text x="900" y="301" font-size="11" fill="#5b21b6">HHR 5 周（可选）</text>
+
+  <rect x="622" y="350" width="272" height="22" rx="5" fill="#334155" opacity="0.75"/>
+  <text x="760" y="366" font-size="11" fill="#e2e8f0">轴孔装配 / 料仓 / 回弹 三套对拍</text>
+
+  <!-- milestones -->
+  <g fill="#c0392b">
+    <circle cx="328" cy="80" r="4"/><circle cx="418" cy="145" r="4"/><circle cx="622" cy="210" r="4"/>
+    <circle cx="622" cy="275" r="4"/><circle cx="894" cy="340" r="4"/>
+  </g>
+  <g font-size="10.5" fill="#c0392b">
+    <text x="322" y="72">G1</text><text x="412" y="137">G2</text><text x="616" y="202">G3</text>
+    <text x="616" y="267">G4</text><text x="888" y="332">G5</text>
+  </g>
+  <text x="30" y="28" font-size="12" fill="#64748b">G1 接触刚度标定通过　G2 粉体三算例对标　G3 装配力 RMSE −50%　G4 ROM 100×　G5 论文投稿</text>
+</svg>

@@ -1,0 +1,559 @@
+<h2 id="s3"><span class="num">03</span>第一性原理：每一层为什么成立</h2>
+
+<p class="lead">这一章不罗列论文，而是把四层各自的数学对象讲成人话：未知量是什么、方程长什么样、为什么解得出来、数值上为什么稳。看得懂这一章，就能自己判断"这件事值不值得投人"，而不是相信"某某论文说行"。</p>
+
+<h3 id="s3-0">3.0　三个生活场景，三件事</h3>
+
+<p><b>物理仿真难，不是因为方程多，而是因为"不许穿过去""拉长要回弹""人多互相挤"这三件事，各有一种别扭的数学写法。</b></p>
+
+<p>先看三个你一定见过的场景。</p>
+
+<ul>
+  <li><b>推箱子推不进墙。</b>你用力把一个箱子往墙上推，箱子不会进到墙里去，墙也不会把箱子"拉"回来。墙给你的力正好等于你推的力，你推多大它给多大，你一松手它立刻归零。<b>这是接触（contact）问题。</b></li>
+  <li><b>橡皮筋拉长。</b>拉得越长，往回缩的力越大；松手它弹回原长；拉过头它就断了。<b>这是材料（material）问题：力和形状之间到底是什么关系。</b></li>
+  <li><b>地铁挤门。</b>门关上的时候，里面的人往外挤，外面的人往里推，每个人都被前后左右的人挡着。人数一多，谁在挤谁、谁被谁挡，就成了一笔算不清的账。<b>这是求解（solve）问题。</b></li>
+</ul>
+
+<p>一个物理仿真器要做对的，就是这三件事：把"不许穿过去"写成约束，把"拉长要回弹"写成本构关系，把"人多互相挤"写成能算的方程或优化问题。前面第 2 章的实测已经说明，现有引擎在这三件事上都有结构性缺口，所以这一章按"接触 → 几何投影 → barrier → 颗粒 → 金属 → 降阶 → 耦合"的顺序，把每一层为什么成立讲清楚。</p>
+
+<h3 id="s3-1">3.1　接触："不能穿过去"是一个数学问题</h3>
+
+<p><b>接触不是"加一根弹簧"，而是一道"要么离着、要么贴着"的二选一选择题——难点在于我们事先不知道每个接触点该选哪一个。</b></p>
+
+<p>先把记号定下来。把所有零件的位置和朝向打包成一个长向量，叫位形 <span class="kv">q</span>。在两个可能碰上的表面之间取一对点，它们之间的距离叫法向间隙 <span class="kv">g(q)</span>：离着时 g&gt;0，贴着时 g=0，嵌进去 g&lt;0。墙推物体的力叫法向接触力 <span class="kv">λ<sub>n</sub></span>。"不许穿过去、墙只能推不能拉、没碰上就没有力"这三句话，写成数学就是著名的 Signorini 条件（<b>互补条件</b>，complementarity conditions——指两组量不能同时非零）：</p>
+
+$$
+g(\mathbf q)\ge 0,\qquad \lambda_n\ge 0,\qquad g(\mathbf q)\,\lambda_n=0 .
+$$
+
+<p class="formula-note"><span class="kv">g ≥ 0</span>：不穿透，间隙永远不为负。<span class="kv">λ<sub>n</sub> ≥ 0</span>：墙只能往外推，不能往里拉。<span class="kv">g·λ<sub>n</sub> = 0</span>：两者至少有一个为零——有间隙就没有力，有力就说明已经贴上了。</p>
+
+<p>这三句话把接触点分成了三种状态，图中画的就是这三种：</p>
+
+<div class="figure">
+<svg viewBox="0 0 720 250" style="width:100%;height:auto;display:block;font-family:'Noto Sans CJK SC',system-ui,sans-serif" role="img" aria-label="接触的三种状态：分离、贴住、滑移">
+  <defs>
+    <marker id="s31a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="#334155"/></marker>
+    <marker id="s31b" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="#1f6feb"/></marker>
+    <marker id="s31c" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="#c0392b"/></marker>
+  </defs>
+  <text x="130" y="24" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">① 分离 open</text>
+  <text x="360" y="24" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">② 贴住 closed</text>
+  <text x="590" y="24" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">③ 滑移 sliding</text>
+
+  <line x1="30" y1="175" x2="230" y2="175" stroke="#334155" stroke-width="2"/>
+  <g stroke="#94a3b8" stroke-width="1">
+    <line x1="40" y1="175" x2="30" y2="187"/><line x1="70" y1="175" x2="60" y2="187"/>
+    <line x1="100" y1="175" x2="90" y2="187"/><line x1="130" y1="175" x2="120" y2="187"/>
+    <line x1="160" y1="175" x2="150" y2="187"/><line x1="190" y1="175" x2="180" y2="187"/>
+    <line x1="220" y1="175" x2="210" y2="187"/>
+  </g>
+  <text x="36" y="197" font-size="11" fill="#94a3b8">墙</text>
+  <rect x="95" y="103" width="70" height="46" rx="4" fill="#e2e8f0" stroke="#475569"/>
+  <line x1="130" y1="152" x2="130" y2="173" stroke="#b45309" stroke-width="1.5"/>
+  <line x1="124" y1="152" x2="136" y2="152" stroke="#b45309" stroke-width="1.5"/>
+  <line x1="124" y1="173" x2="136" y2="173" stroke="#b45309" stroke-width="1.5"/>
+  <text x="140" y="167" font-size="12" fill="#b45309">g &gt; 0</text>
+  <text x="130" y="92" text-anchor="middle" font-size="13" fill="#64748b">λ = 0</text>
+  <text x="130" y="207" text-anchor="middle" font-size="12" fill="#334155">有间隙，墙不施力</text>
+  <text x="130" y="227" text-anchor="middle" font-size="12" fill="#64748b">g &gt; 0 ， λ = 0</text>
+
+  <line x1="260" y1="175" x2="460" y2="175" stroke="#334155" stroke-width="2"/>
+  <g stroke="#94a3b8" stroke-width="1">
+    <line x1="270" y1="175" x2="260" y2="187"/><line x1="300" y1="175" x2="290" y2="187"/>
+    <line x1="330" y1="175" x2="320" y2="187"/><line x1="360" y1="175" x2="350" y2="187"/>
+    <line x1="390" y1="175" x2="380" y2="187"/><line x1="420" y1="175" x2="410" y2="187"/>
+    <line x1="450" y1="175" x2="440" y2="187"/>
+  </g>
+  <rect x="325" y="129" width="70" height="46" rx="4" fill="#e2e8f0" stroke="#475569"/>
+  <line x1="360" y1="170" x2="360" y2="138" stroke="#1f6feb" stroke-width="2.5" marker-end="url(#s31b)"/>
+  <text x="402" y="152" font-size="12" fill="#1f6feb">λ &gt; 0</text>
+  <text x="360" y="207" text-anchor="middle" font-size="12" fill="#334155">间隙为零，墙用力顶住</text>
+  <text x="360" y="227" text-anchor="middle" font-size="12" fill="#64748b">g = 0 ， λ &gt; 0</text>
+
+  <line x1="490" y1="175" x2="690" y2="175" stroke="#334155" stroke-width="2"/>
+  <g stroke="#94a3b8" stroke-width="1">
+    <line x1="500" y1="175" x2="490" y2="187"/><line x1="530" y1="175" x2="520" y2="187"/>
+    <line x1="560" y1="175" x2="550" y2="187"/><line x1="590" y1="175" x2="580" y2="187"/>
+    <line x1="620" y1="175" x2="610" y2="187"/><line x1="650" y1="175" x2="640" y2="187"/>
+    <line x1="680" y1="175" x2="670" y2="187"/>
+  </g>
+  <rect x="555" y="129" width="70" height="46" rx="4" fill="#e2e8f0" stroke="#475569"/>
+  <line x1="562" y1="116" x2="618" y2="116" stroke="#334155" stroke-width="2" marker-end="url(#s31a)"/>
+  <text x="590" y="108" text-anchor="middle" font-size="12" fill="#334155">滑移方向</text>
+  <line x1="570" y1="170" x2="570" y2="140" stroke="#1f6feb" stroke-width="2.5" marker-end="url(#s31b)"/>
+  <text x="549" y="152" text-anchor="end" font-size="12" fill="#1f6feb">λ_n</text>
+  <line x1="632" y1="160" x2="588" y2="160" stroke="#c0392b" stroke-width="2.5" marker-end="url(#s31c)"/>
+  <text x="640" y="158" font-size="12" fill="#c0392b">λ_t</text>
+  <text x="590" y="207" text-anchor="middle" font-size="12" fill="#334155">法向力还在，切向力顶到上限</text>
+  <text x="590" y="227" text-anchor="middle" font-size="12" fill="#64748b">g = 0 ， λ &gt; 0 ， λ_t = μ·λ_n</text>
+</svg>
+<figcaption><b>图 3-1</b>　接触点的三种状态。三种状态对应互补条件的不同"分支"：分离时 g&gt;0、λ=0；贴住时 g=0、λ&gt;0；滑移时法向条件同贴住，另外切向力顶到摩擦上限 μ·λ<sub>n</sub>，物体开始滑动。</figcaption>
+</div>
+
+<p>把动力学在一个时间步上离散之后，三句话会变成一个标准题型，叫<b>线性互补问题</b>（Linear Complementarity Problem，LCP——"线性"指系数矩阵固定，"互补"指力和间隙速度不能同时非零）：</p>
+
+$$
+0\le \boldsymbol\lambda\ \perp\ \mathbf w=\mathbf A\boldsymbol\lambda+\mathbf b\ \ge 0 .
+$$
+
+<p class="formula-note"><span class="kv">λ</span>：所有接触点上的接触力排成的向量。<span class="kv">w</span>：各接触点的间隙速度，w&gt;0 表示这个点正在离开墙。<span class="kv">A</span>：Delassus 矩阵，第 (i,j) 元回答"我在第 j 个点用力，第 i 个点会怎样"——对角元是"自己有多容易被挡住"，非对角元是"挡住这个点会顺带让别的点减速"。<span class="kv">b</span>：如果完全不接触，各点本来会以多快的速度撞进墙里。<span class="kv">⊥</span>：逐分量相乘为零。</p>
+
+<p>用人话说，这个式子在做一件<b>"互相让路"</b>的事：λ&gt;0 的分量表示"这个点贴住了，墙正在顶它"；λ=0 的分量表示"这个点自己离开了墙，墙不施力"。所以"哪些点贴住"不是已知条件，而是答案的一部分。</p>
+
+<p>看一个能手算的例子。一个箱子有两个角顶着墙，记作接触点 1、2：</p>
+
+$$
+\mathbf A=\begin{bmatrix}2&1\\1&2\end{bmatrix},\qquad
+\mathbf b=\begin{bmatrix}-0.3\\-0.1\end{bmatrix}.
+$$
+
+<p class="formula-note">含义：点 1 自己以 0.3 m/s 冲向墙，点 2 以 0.1 m/s 冲向墙；两个点各被"挡住"的难易程度是 2；非对角元 1 表示挡住点 1 会顺带让点 2 也慢一点，因为它们连在同一个刚体上。</p>
+
+<table>
+  <tr><th style="width:20%">猜的状态</th><th style="width:30%">要解的方程</th><th style="width:28%">解</th><th>合法吗</th></tr>
+  <tr><td>两点都贴住</td><td>令 w = 0，解 Aλ = −b</td><td>λ = (0.167, −0.033)</td><td>✗ λ<sub>2</sub> &lt; 0，墙不能拉人</td></tr>
+  <tr><td>只有点 1 贴住</td><td>2λ<sub>1</sub> − 0.3 = 0</td><td>λ<sub>1</sub> = 0.15</td><td>✓ 再验点 2：w<sub>2</sub> = 1×0.15 + 2×0 − 0.1 = 0.05 &gt; 0，说明它自己弹开了</td></tr>
+</table>
+
+<p>答案是 λ = (0.15, 0)：墙只在点 1 出力，点 2 以 0.05 m/s 离开墙面。这就是"猜状态 → 解方程 → 验合法性"的全部流程。</p>
+
+<p>为什么难解，也就清楚了：</p>
+<ul>
+  <li><b>状态未知。</b>矩阵和向量都是已知的，但"哪些点贴住"要靠猜。n 个接触点最坏有 2<sup>n</sup> 种组合，不能枚举。</li>
+  <li><b>互相耦合。</b>非对角元不为零，改一个点的力会改变别的点的间隙速度，所以不能一个点一个点独立求解，只能整体迭代。</li>
+  <li><b>规模一大就只能近似。</b>所以实际求解器都是迭代法，而迭代只减少"残差"，不改变"静止时穿进去多少"。第 2 章实测：PGS、CG、Newton 三种求解器全部收敛后，穿透都停在 <b>0.48 mm</b>——这个下限由软约束的等效刚度决定，和迭代次数无关。换句话说，<b>调迭代解决不了穿透问题</b>。</li>
+</ul>
+
+<p>MuJoCo 走的不是上面的 LCP，而是<b>软约束</b>（soft constraint）：把互补条件换成一个"穿透多少就顶回多少"的弹簧 \(\lambda_n = k\,g_{\text{pen}}\)，其中 k = m<sub>eff</sub>/τ²，τ 是 <code>solref</code> 里的时间常数。麻烦在于等效质量 m<sub>eff</sub> 在关节链上不是常数，<code>solimp</code> 又对 k 做了随穿透变化的限幅，于是"τ 换算成刚度"这件事既不解析也不线性：实测目标是 5 kN/m，实际得到 17.3 kN/m，误差 +246%；而在 dt = 1 ms 下能达到的刚度上限只有约 <b>26 kN/m</b>。26 kN/m 是什么概念？金属件的压装通常需要 10²–10³ kN/m 量级，差了两到三个数量级——相当于拿自行车打气筒给汽车轮胎充气。</p>
+
+<h3 id="s3-2">3.2　几何投影：XPBD 和 VBD 到底在干什么</h3>
+
+<p><b>XPBD 和 VBD 都不问"这个零件是什么材料"，只问"哪条规则被违反了、违反了多少"——它们是几何上的纠错程序，不是材料模型。</b></p>
+
+<p>先定义两个词。<b>约束</b>（constraint）就是"必须满足的规则"，可以想成一根橡皮筋：两个点的距离不能超过 L、两个三角面不能互相穿过、这个点必须留在桌面上。<b>投影</b>（projection）就是把跑出允许范围的点，按最短路径拉回允许位置上。整套几何投影方法，做的事情就是"检查违反 → 拉回 → 再检查"。</p>
+
+<p><b>XPBD</b>（Extended Position-Based Dynamics，扩展的位置动力学）分两段走：先让所有点按受力自由飞一帧，再逐条检查约束，把违反的部分拉回来。拉回多少，由<b>柔度</b>（compliance，α——单位力引起的位移，α=0 表示完全刚性，α 越大越软）决定：</p>
+
+$$
+\Delta\lambda=-\frac{C}{w_A+w_B+\alpha/h^{2}},\qquad
+\Delta x_A=w_A\,\Delta\lambda\,\frac{\partial C}{\partial x_A}.
+$$
+
+<p class="formula-note"><span class="kv">C</span>：约束违反量（橡皮筋被拉长了多少）。<span class="kv">w<sub>A</sub> = 1/m<sub>A</sub></span>：质量倒数，质量越大越难拉动。<span class="kv">α</span>：柔度。<span class="kv">h</span>：时间步长。<span class="kv">Δλ</span>：这一步施加的拉回强度（负号表示往回拉）。<span class="kv">∂C/∂x<sub>A</sub></span>：约束对 A 位置的变化率，决定往哪个方向拉。</p>
+
+<p>两个人被一根绳子拴住，可以手算。绳子原长 1 m，两人各重 1 kg。自由飞行之后，A 在 x = 1.6 m，B 在 x = 0.2 m，间距 1.4 m，绳子被拉长 C = 0.4 m，两人的 w 都是 1。</p>
+
+<table>
+  <tr><th style="width:22%">绳子的软硬</th><th style="width:34%">代入公式</th><th style="width:22%">新的位置</th><th>结果</th></tr>
+  <tr><td>硬绳（α = 0）</td><td>Δλ = −0.4 / (1 + 1 + 0) = −0.2</td><td>A → 1.4，B → 0.4</td><td>间距 1.0 m，绳子恰好绷直</td></tr>
+  <tr><td>软绳（α/h² = 2）</td><td>Δλ = −0.4 / (1 + 1 + 2) = −0.1</td><td>A → 1.5，B → 0.3</td><td>间距 1.2 m，还剩 0.2 m 残差</td></tr>
+</table>
+
+<p>第一行是"刚性"：违反多少就拉回多少，一次到位。第二行是"柔性"：柔度让绳子变成一根弹簧，继续迭代也不会回到 0，而是停在"弹簧力刚好平衡"的位置上。也就是说，<b>α 就是"拉回强度"的旋钮</b>：α 越小拉得越狠、越接近硬约束，α 越大越软、留下的残差越多。</p>
+
+<p>一次拉回往往不够：把 A 拉回来可能又让 B 违反了别的约束。所以要反复扫很多遍，每扫一遍残差降一点，直到足够小。图 3-2(b) 就是这个过程。</p>
+
+<div class="figure">
+<svg viewBox="0 0 720 270" style="width:100%;height:auto;display:block;font-family:'Noto Sans CJK SC',system-ui,sans-serif" role="img" aria-label="约束投影示意与 XPBD 迭代收敛示意">
+  <defs>
+    <marker id="s32a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="#334155"/></marker>
+  </defs>
+  <text x="20" y="24" font-size="13" font-weight="700" fill="#0f172a">（a）约束投影：把跑出去的点拉回允许位置</text>
+  <circle cx="150" cy="150" r="85" fill="#f2f9e8" stroke="#76b900" stroke-width="2"/>
+  <text x="150" y="148" text-anchor="middle" font-size="12" fill="#3f6212">允许区域</text>
+  <text x="150" y="166" text-anchor="middle" font-size="12" fill="#3f6212">（约束满足）</text>
+  <circle cx="305" cy="60" r="5" fill="#c0392b"/>
+  <text x="305" y="48" text-anchor="end" font-size="12" fill="#c0392b">自由飞出去的点</text>
+  <line x1="300" y1="63" x2="229" y2="104" stroke="#334155" stroke-width="2" marker-end="url(#s32a)"/>
+  <circle cx="223.5" cy="107.3" r="5" fill="#3f6212"/>
+  <text x="275" y="108" font-size="12" fill="#0f172a">投影</text>
+  <text x="150" y="252" text-anchor="middle" font-size="12" fill="#64748b">沿最短路径拉回，拉回量由柔度 α 控制</text>
+
+  <text x="380" y="24" font-size="13" font-weight="700" fill="#0f172a">（b）XPBD 迭代收敛</text>
+  <text x="690" y="44" text-anchor="end" font-size="12" fill="#b45309">示意</text>
+  <line x1="400" y1="50" x2="400" y2="210" stroke="#334155" stroke-width="1.5"/>
+  <line x1="400" y1="210" x2="690" y2="210" stroke="#334155" stroke-width="1.5"/>
+  <text x="404" y="44" font-size="12" fill="#64748b">约束违反量 C</text>
+  <text x="400" y="227" text-anchor="middle" font-size="12" fill="#64748b">0</text>
+  <text x="680" y="227" text-anchor="middle" font-size="12" fill="#64748b">10</text>
+  <text x="545" y="247" text-anchor="middle" font-size="12" fill="#64748b">迭代次数</text>
+  <path d="M400,62 L420,120 L440,152 L460,172 L480,184 L500,191 L520,195 L560,198 L680,200" fill="none" stroke="#1f6feb" stroke-width="2.2"/>
+  <path d="M400,62 L420,110 L440,138 L460,153 L480,161 L500,165 L540,168 L680,169" fill="none" stroke="#b45309" stroke-width="2.2" stroke-dasharray="6 4"/>
+  <line x1="575" y1="76" x2="598" y2="76" stroke="#1f6feb" stroke-width="2.2"/>
+  <text x="603" y="80" font-size="12" fill="#334155">α = 0（硬）</text>
+  <line x1="575" y1="100" x2="598" y2="100" stroke="#b45309" stroke-width="2.2" stroke-dasharray="6 4"/>
+  <text x="603" y="104" font-size="12" fill="#334155">α &gt; 0（软）</text>
+  <text x="545" y="265" text-anchor="middle" font-size="12" fill="#64748b">α 越大，残差停在越高的位置</text>
+</svg>
+<figcaption><b>图 3-2</b>　（a）投影的直觉：点先按受力自由飞行，落到允许区域之外，再被拉回边界上。（b）迭代次数越多残差越小；<b>曲线为示意，不是实测</b>，形状只表示"每扫一遍降一点、最后停在某个水平"这一趋势。</figcaption>
+</div>
+
+<p><b>VBD</b>（Vertex Block Descent，顶点块下降）换了一个思路：不再"先飞再拉回"，而是把这一小步里所有的能量加起来当成一个"总代价"，然后找它的最低点：</p>
+
+$$
+E(\mathbf x)=\frac{1}{2h^{2}}(\mathbf x-\mathbf y)^{\top}\mathbf M(\mathbf x-\mathbf y)
++E_{\text{elastic}}(\mathbf x)+E_{\text{contact}}(\mathbf x).
+$$
+
+<p class="formula-note"><span class="kv">x</span>：这一步结束时所有顶点的位置。<span class="kv">y</span>：上一步位置外推出来的"如果不受任何力，本该到的位置"。<span class="kv">M</span>：质量矩阵。<span class="kv">h</span>：时间步长。第一项是<b>惯性</b>（离 y 越远越"贵"，防止一步飞太远），第二项是<b>弹性</b>（来自材料），第三项是<b>接触</b>（来自后面 3.3 的 barrier）。</p>
+
+<p>找最低点用的是<b>局部—全局交替</b>（local–global alternation）：局部步里，固定所有邻居，只把某一个顶点的 3 个坐标当未知数，解一个 3×3 的小方程，让它自己的那部分代价最低；全局步里，把所有顶点扫过一遍后重新计算邻居贡献的能量，再来下一轮。它比 XPBD <b>更稳</b>，因为每个局部步都保证总代价严格下降，不会出现"拉过头又弹出去"的抖动；它也<b>更贵</b>，因为每个顶点都要算一个 3×3 的二阶导数块并求解，内存和算力开销都明显大于 XPBD 的"拉一下"。</p>
+
+<div class="two-col">
+  <div>
+    <h4>它能做什么</h4>
+    <ul>
+      <li>布料：几十万个距离约束，拉回即可。</li>
+      <li>软体：体积不塌、形状不翻。</li>
+      <li>抓取：不穿透 + 一个粗糙的摩擦近似就够用。</li>
+      <li>这些任务的共同点是：<b>力只要"大致对"就行</b>，成功与否看形状。</li>
+    </ul>
+  </div>
+  <div>
+    <h4>它做不了什么</h4>
+    <ul>
+      <li>金属塑性：回形针弯了不会自己弹回去。</li>
+      <li>粉体压实：压成块之后密度分布变了，它不知道。</li>
+      <li>需要力精度的装配：接触力大小算不准，力签名对不上实验。</li>
+      <li>共同点：这些都依赖<b>历史</b>——材料"曾经被压到过什么程度"。</li>
+    </ul>
+  </div>
+</div>
+
+<div class="callout warn">
+  <div class="t">为什么说"不是材料模型"</div>
+  <p style="margin:6px 0">几何投影只保证<b>形状规则</b>（长度、面积、不穿透），它不产生应力—应变历史（stress–strain history）——"这块金属上次被压到屈服过"这类信息在它的变量里根本不存在。所以本项目的做法是：把 XPBD/VBD 留作"快而粗"的基线；VBD 可以直接把下一节的 barrier 当成能量项加进总代价，XPBD 则把 barrier 的力当作外力/约束处理（或者干脆只让 VBD 承载 barrier），让接触力重新变成一个可标定的物理量。</p>
+</div>
+
+<h3 id="s3-3">3.3　IPC barrier：一堵"越靠近推得越狠"的墙</h3>
+
+<p><b>把"不许穿过去"改写成一堵势能墙：离得远时毫无感觉，越靠近推得越狠，贴到零距离时推力变成无穷大——于是你再也不需要指定"接触刚度"这个非物理参数。</b></p>
+
+<p>这堵墙的势能和对应的力，是两个很简单的函数：</p>
+
+$$
+b(d)=-\kappa\,(d-\hat{d})^{2}\ln\!\frac{d}{\hat{d}},\qquad 0\lt d\lt \hat{d},
+$$
+
+$$
+F(d)=-\frac{\partial b}{\partial d}
+=\kappa\,(d-\hat{d})\left[\,2\ln\frac{d}{\hat{d}}+1-\frac{\hat{d}}{d}\,\right].
+$$
+
+<p class="formula-note"><span class="kv">d</span>：两个表面之间的最近距离（点—三角形或边—边）。<span class="kv">d̂</span>：激活距离（activation distance）——"开始有感觉的距离"，d &gt; d̂ 时势能和力都为零。<span class="kv">κ</span>：势能强度系数，可以理解成"墙的硬度旋钮"。<span class="kv">b</span>：势能。<span class="kv">F</span>：接触力（对 d 求负导数，即势能下降的方向）。</p>
+
+<div class="figure">
+<svg viewBox="0 0 720 270" style="width:100%;height:auto;display:block;font-family:'Noto Sans CJK SC',system-ui,sans-serif" role="img" aria-label="barrier 势能与接触力随距离变化的曲线">
+  <text x="20" y="22" font-size="13" font-weight="700" fill="#0f172a">（a）势能 b(d)</text>
+  <text x="390" y="22" font-size="13" font-weight="700" fill="#0f172a">（b）接触力 F(d)</text>
+  <text x="690" y="22" text-anchor="end" font-size="12" fill="#b45309">κ 的大小为示意</text>
+
+  <line x1="70" y1="36" x2="70" y2="210" stroke="#334155" stroke-width="1.5"/>
+  <line x1="70" y1="210" x2="340" y2="210" stroke="#334155" stroke-width="1.5"/>
+  <text x="64" y="60" text-anchor="end" font-size="12" fill="#64748b">势能 b</text>
+  <path d="M84,39 L88,63 L106,129 L124,163 L142,184 L160,196 L178,203 L196,207 L214,209 L232,210 L250,210 L330,210" fill="none" stroke="#1f6feb" stroke-width="2.2"/>
+  <line x1="250" y1="210" x2="250" y2="140" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="4 3"/>
+  <text x="120" y="100" font-size="12" fill="#334155">d→0：b→+∞</text>
+  <text x="256" y="152" font-size="12" fill="#64748b">d̂：开始有感觉</text>
+  <text x="256" y="172" font-size="12" fill="#64748b">b(d̂)=0，斜率也为 0</text>
+  <text x="70" y="228" text-anchor="middle" font-size="12" fill="#64748b">0</text>
+  <text x="250" y="228" text-anchor="middle" font-size="12" fill="#64748b">d̂</text>
+  <text x="330" y="228" text-anchor="end" font-size="12" fill="#64748b">距离 d →</text>
+
+  <line x1="400" y1="36" x2="400" y2="210" stroke="#334155" stroke-width="1.5"/>
+  <line x1="400" y1="210" x2="670" y2="210" stroke="#334155" stroke-width="1.5"/>
+  <text x="394" y="60" text-anchor="end" font-size="12" fill="#64748b">力 F</text>
+  <path d="M418,60 L436,149 L454,178 L472,193 L490,201 L508,207 L526,209 L544,211 L562,211 L580,210 L660,210" fill="none" stroke="#c0392b" stroke-width="2.2"/>
+  <path d="M418,157 L436,189 L454,199 L472,204 L490,207 L508,209 L526,210 L580,210 L660,210" fill="none" stroke="#c0392b" stroke-width="1.8" stroke-dasharray="6 4" opacity="0.75"/>
+  <line x1="580" y1="210" x2="580" y2="150" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="4 3"/>
+  <line x1="560" y1="76" x2="585" y2="76" stroke="#c0392b" stroke-width="2.2"/>
+  <text x="590" y="80" font-size="12" fill="#334155">κ 大（硬墙）</text>
+  <line x1="560" y1="100" x2="585" y2="100" stroke="#c0392b" stroke-width="1.8" stroke-dasharray="6 4" opacity="0.75"/>
+  <text x="590" y="104" font-size="12" fill="#334155">κ 小（软墙）</text>
+  <text x="432" y="100" font-size="12" fill="#334155">d→0：F→+∞</text>
+  <text x="588" y="196" font-size="12" fill="#64748b">d &gt; d̂：没有力</text>
+  <text x="400" y="228" text-anchor="middle" font-size="12" fill="#64748b">0</text>
+  <text x="580" y="228" text-anchor="middle" font-size="12" fill="#64748b">d̂</text>
+  <text x="660" y="228" text-anchor="end" font-size="12" fill="#64748b">距离 d →</text>
+</svg>
+<figcaption><b>图 3-3</b>　barrier 的两条曲线。（a）势能在 d̂ 处平滑归零，在 d→0 时发散。（b）接触力同理：远处为零，靠近时急剧上升，到零距离时趋于无穷，所以物体"挤不进去"。虚线是同一公式取更小的 κ：曲线变矮，但 d̂ 的位置不变。</figcaption>
+</div>
+
+<p>三条性质决定了它为什么好用：</p>
+<ul>
+  <li><b>平滑进入，没有抖动。</b>在 d = d̂ 处，势能和力都是 0，斜率也为 0，所以物体从"没碰到"到"碰到"之间没有任何开关式的跳变。抖动（jitter）的一大来源就是"接触的一瞬间力突然跳起来"。</li>
+  <li><b>严格不穿透。</b>d → 0⁺ 时，ln(d/d̂) → −∞，括号里趋于 −∞，而 (d − d̂) 是负数，两者相乘趋于 +∞。要挤到零距离，需要无穷大的力——前提是求解器不一步跨过 d = 0，这正是下面 CCD 的工作。</li>
+  <li><b>κ 不是物理刚度。</b>平衡时接触力必须等于外力，这是外力决定的；κ 只决定"为了产生这么大的力，距离要离 d̂ 多近"。κ 越大，同样的力对应的 d 越接近 0（数值穿透越小），但矩阵的条件数越差、迭代越慢。类比：<b>墙越硬，人越难挤进去；但最终站在哪，由人群（外力）决定</b>，不由墙的硬度决定。所以 κ 是"精度 ↔ 条件数"的旋钮，不是材料参数。</li>
+</ul>
+
+<p><b>CCD</b>（Continuous Collision Detection，连续碰撞检测）解决的是"一步一步走的时候会不会穿过去"。只看终点是不够的：两个物体可能起点和终点都没重叠，中间却互相穿了过去——就像只看"车最后停在哪"，不看"路上有没有撞墙"。CCD 检查整段路径，给出"这一小步最多能走多远而不发生碰撞"（TOI，time of impact），线搜索只允许在这个步长以内走。</p>
+
+<p>切向的摩擦怎么办？库仑摩擦（Coulomb friction）的规则是"切向力不能超过 μ × 法向力"。问题在于法向力本身也是这一步的未知数，两个未知量互相依赖，写出来的方程不对称，没法塞进"最小化一个能量"的求解器里。IPC 的做法叫<b>滞后摩擦</b>（lagged friction）：先在上一次迭代里算出法向力，这一次迭代的摩擦上限直接沿用上一次的法向力（"滞后"就是指用旧值），这样摩擦就变成了一个对称的势：</p>
+
+$$
+\boldsymbol\lambda_t=\mu\,\lambda_n^{\text{prev}}\,\nabla_{\mathbf u_t}\psi(\|\mathbf u_t\|).
+$$
+
+<p class="formula-note"><span class="kv">λ<sub>t</sub></span>：切向摩擦力。<span class="kv">μ</span>：摩擦系数。<span class="kv">λ<sub>n</sub><sup>prev</sup></span>：上一步的法向力。<span class="kv">u<sub>t</sub></span>：切向相对位移。<span class="kv">ψ</span>：一个平滑的摩擦势函数，随位移增长。</p>
+
+<div class="figure">
+<svg viewBox="0 0 720 250" style="width:100%;height:auto;display:block;font-family:'Noto Sans CJK SC',system-ui,sans-serif" role="img" aria-label="lagged friction 的两步：先算法向力，再用法向力决定摩擦上限">
+  <defs>
+    <marker id="s33a" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="#334155"/></marker>
+    <marker id="s33b" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="#1f6feb"/></marker>
+    <marker id="s33c" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="#c0392b"/></marker>
+  </defs>
+  <text x="20" y="22" font-size="13" font-weight="700" fill="#0f172a">lagged friction：摩擦上限用上一步的法向力</text>
+
+  <line x1="60" y1="170" x2="280" y2="170" stroke="#334155" stroke-width="2"/>
+  <g stroke="#94a3b8" stroke-width="1">
+    <line x1="70" y1="170" x2="60" y2="182"/><line x1="100" y1="170" x2="90" y2="182"/>
+    <line x1="130" y1="170" x2="120" y2="182"/><line x1="160" y1="170" x2="150" y2="182"/>
+    <line x1="190" y1="170" x2="180" y2="182"/><line x1="220" y1="170" x2="210" y2="182"/>
+    <line x1="250" y1="170" x2="240" y2="182"/>
+  </g>
+  <rect x="125" y="120" width="90" height="50" rx="4" fill="#e2e8f0" stroke="#475569"/>
+  <line x1="170" y1="166" x2="170" y2="134" stroke="#1f6feb" stroke-width="2.5" marker-end="url(#s33b)"/>
+  <text x="182" y="148" font-size="12" fill="#1f6feb">λ_n</text>
+  <text x="170" y="205" text-anchor="middle" font-size="12" fill="#334155">① 第 n 步：先解出法向力 λ_n</text>
+  <text x="170" y="225" text-anchor="middle" font-size="12" fill="#64748b">这一步的摩擦上限还不知道</text>
+
+  <line x1="235" y1="145" x2="430" y2="145" stroke="#334155" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#s33a)"/>
+  <text x="335" y="133" text-anchor="middle" font-size="12" fill="#334155">把 λ_n 传给下一步</text>
+
+  <line x1="440" y1="170" x2="660" y2="170" stroke="#334155" stroke-width="2"/>
+  <g stroke="#94a3b8" stroke-width="1">
+    <line x1="450" y1="170" x2="440" y2="182"/><line x1="480" y1="170" x2="470" y2="182"/>
+    <line x1="510" y1="170" x2="500" y2="182"/><line x1="540" y1="170" x2="530" y2="182"/>
+    <line x1="570" y1="170" x2="560" y2="182"/><line x1="600" y1="170" x2="590" y2="182"/>
+    <line x1="630" y1="170" x2="620" y2="182"/>
+  </g>
+  <rect x="485" y="120" width="90" height="50" rx="4" fill="#e2e8f0" stroke="#475569"/>
+  <line x1="505" y1="166" x2="505" y2="134" stroke="#1f6feb" stroke-width="2.5" marker-end="url(#s33b)"/>
+  <text x="478" y="148" text-anchor="end" font-size="12" fill="#1f6feb">λ_n</text>
+  <line x1="570" y1="158" x2="520" y2="158" stroke="#c0392b" stroke-width="2.5" marker-end="url(#s33c)"/>
+  <text x="578" y="160" font-size="12" fill="#c0392b">λ_t</text>
+  <text x="550" y="205" text-anchor="middle" font-size="12" fill="#334155">② 第 n+1 步：摩擦上限 = μ × 上一步的 λ_n</text>
+  <text x="550" y="225" text-anchor="middle" font-size="12" fill="#64748b">摩擦变成对称的势，可与 barrier 同解</text>
+</svg>
+<figcaption><b>图 3-4</b>　滞后摩擦的两个步骤。人话版是"<b>昨天你扛多重，今天最多扛多重</b>"：这一步的摩擦上限直接沿用上一步的法向力，于是摩擦项的二阶导数是对称的，可以和 barrier 一起塞进同一个求解器。</figcaption>
+</div>
+
+<p>好处是摩擦与法向接触一次求解同时得到，而且数值上对称、可并行。代价是它<b>没有真正的预滑移记忆</b>（pre-sliding）：真实的装配预紧是"切向力随微位移先弹性上升、再屈服，卸载时还有滞回"，这需要一个<b>状态变量</b>（state variable）来记住"已经滑了多少"。滞后摩擦是率无关、无历史的。接触族调研的结论是：现有五个接触方法都没有这个状态变量，所以它是本项目的<b>自研点</b><span class="tag exp">自研</span>——在摩擦律接口上挂一个一维 Bouc–Wen 类的状态层，原型约 3–4 人日。</p>
+
+<div class="two-col">
+  <div>
+    <h4>它解决哪些问题</h4>
+    <ul>
+      <li><b>穿透</b>：d→0 时力无穷大。</li>
+      <li><b>抖动</b>：在 d̂ 处平滑进入，无开关跳变。</li>
+      <li><b>参数调不准</b>：κ 不是物理刚度，不存在"该设多少"的问题。</li>
+      <li><b>摩擦不对称</b>：滞后势的二阶导数对称。</li>
+    </ul>
+  </div>
+  <div>
+    <h4>它的代价</h4>
+    <ul>
+      <li><b>κ 大时病态</b>：条件数变差，靠自适应 κ 兜底。</li>
+      <li><b>CCD 成本</b>：要广相剪枝，否则成为热点。</li>
+      <li><b>需要网格</b>：SDF 或 MPM 粒子要先转成碰撞网格。</li>
+      <li><b>没有预滑移记忆</b>：见上一段。</li>
+    </ul>
+  </div>
+</div>
+
+<div class="callout">
+  <div class="t">为什么值得移植：四个理由</div>
+  <p style="margin:6px 0">① <b>3–4 人周</b>，是同族候选里最短的；② <b>MIT 许可</b>，可商用，不污染我们自己的 Apache-2.0 目标；③ <code>pip install ipctk</code> 当天就能跑 2D 原型；④ barrier 是一个<b>能量项</b>，与 Newton 现有 SolverBase 的能量项同构——每个接触对算 b、∇b、∇²b，再 scatter-add 进全局残差与矩阵，和 Warp 现有的 <code>atomic_add</code> 写法一致。对照第 2 章：软约束路径在 dt = 1 ms 下刚度上限约 26 kN/m、收敛后仍有 0.48 mm 穿透；barrier 路径没有"物理刚度"这个输入，穿透深度由 d̂、κ（数值旋钮）与求解容差共同决定。</p>
+</div>
+
+<h3 id="s3-4">3.4　颗粒：面粉堆为什么塌成那个角度</h3>
+
+<p><b>面粉堆塌成那个角度，是因为颗粒之间"压得越紧越不容易滑动"，加一点水又让它们粘在一起——这需要两个东西：摩擦怎么随压力变（μ(I)），以及粘得多牢（q<sub>c</sub>）。</b></p>
+
+<p>干砂、湿粉、药粉都可以用同一个框架描述：存在一个<b>屈服面</b>（yield surface）——应力到了这条边界上，材料就开始流动；没到就保持形状。Drucker–Prager（DP）把这条边界写成一条直线：</p>
+
+$$
+q\le \mu\,p+q_c,\qquad
+p=-\tfrac13\operatorname{tr}\boldsymbol\sigma,\qquad
+q=\sqrt{\tfrac32\,\mathbf s:\mathbf s}.
+$$
+
+<p class="formula-note"><span class="kv">p</span>：压力（把材料往一起压的强度，取受压为正）。<span class="kv">q</span>：等效剪应力（把材料"搓开"的强度）。<span class="kv">σ</span>：应力张量（一点上各个方向的力打包成矩阵）。<span class="kv">tr</span>：取迹，即对角元求和。<span class="kv">s</span>：偏应力——去掉"纯挤压"之后剩下的、只负责变形的那部分。<span class="kv">μ</span>：摩擦系数。<span class="kv">q<sub>c</sub></span>：黏聚力（cohesion），q<sub>c</sub> = 0 就是干砂，q<sub>c</sub> &gt; 0 是湿粉或高黏粉。</p>
+
+<p>把这条不等式读成人话：<b>搓开的力，不能超过"压紧的力 × 摩擦 + 粘住的那一部分"。</b>堆积角（angle of repose）就是这条不等式在重力下的几何结果：坡太陡 → 表层颗粒受到的搓力太大 → 超过屈服线 → 滑下来 → 坡变缓，直到刚好卡在屈服线上。所以第 2 章说的"堆积角系统性偏低"，原因就是模型里少了 q<sub>c</sub> 这一项。</p>
+
+<div class="figure">
+<svg viewBox="0 0 720 280" style="width:100%;height:auto;display:block;font-family:'Noto Sans CJK SC',system-ui,sans-serif" role="img" aria-label="p-q 平面上的屈服线与 μ(I) 摩擦曲线">
+  <text x="20" y="22" font-size="13" font-weight="700" fill="#0f172a">（a）p–q 平面上的屈服线</text>
+  <text x="390" y="22" font-size="13" font-weight="700" fill="#0f172a">（b）μ(I)：越快越涩</text>
+  <text x="690" y="22" text-anchor="end" font-size="12" fill="#b45309">参数为示意</text>
+
+  <polygon points="70,210 320,60 320,210" fill="#f2f9e8" opacity="0.9"/>
+  <line x1="70" y1="40" x2="70" y2="210" stroke="#334155" stroke-width="1.5"/>
+  <line x1="70" y1="210" x2="340" y2="210" stroke="#334155" stroke-width="1.5"/>
+  <line x1="70" y1="210" x2="320" y2="60" stroke="#1f6feb" stroke-width="2.2"/>
+  <line x1="70" y1="170" x2="250" y2="62" stroke="#b45309" stroke-width="2.2"/>
+  <line x1="70" y1="130" x2="190" y2="58" stroke="#c0392b" stroke-width="2.2"/>
+  <line x1="62" y1="210" x2="62" y2="130" stroke="#64748b" stroke-width="1.2"/>
+  <line x1="57" y1="210" x2="67" y2="210" stroke="#64748b" stroke-width="1.2"/>
+  <line x1="57" y1="130" x2="67" y2="130" stroke="#64748b" stroke-width="1.2"/>
+  <text x="55" y="175" text-anchor="end" font-size="12" fill="#64748b">q_c</text>
+  <text x="324" y="58" font-size="12" fill="#1f6feb">干砂</text>
+  <text x="254" y="58" font-size="12" fill="#b45309">湿粉</text>
+  <text x="194" y="54" font-size="12" fill="#c0392b">高黏粉</text>
+  <text x="210" y="200" text-anchor="middle" font-size="12" fill="#3f6212">允许区（不流动）</text>
+  <text x="74" y="36" font-size="12" fill="#64748b">q（剪应力）</text>
+  <text x="340" y="228" text-anchor="end" font-size="12" fill="#64748b">p（压力）→</text>
+
+  <line x1="410" y1="40" x2="410" y2="210" stroke="#334155" stroke-width="1.5"/>
+  <line x1="410" y1="210" x2="690" y2="210" stroke="#334155" stroke-width="1.5"/>
+  <line x1="410" y1="180" x2="690" y2="180" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="4 3"/>
+  <line x1="410" y1="85" x2="690" y2="85" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="4 3"/>
+  <line x1="530" y1="210" x2="530" y2="140" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="4 3"/>
+  <path d="M410,180 L440,178 L470,170 L500,155 L530,140 L560,128 L590,118 L620,110 L650,104 L680,98" fill="none" stroke="#1f6feb" stroke-width="2.2"/>
+  <text x="420" y="196" font-size="12" fill="#64748b">μ₁（慢）</text>
+  <text x="420" y="74" font-size="12" fill="#64748b">μ₂（快）</text>
+  <text x="600" y="160" font-size="12" fill="#334155">越快越涩</text>
+  <text x="530" y="228" text-anchor="middle" font-size="12" fill="#64748b">I₀</text>
+  <text x="414" y="36" font-size="12" fill="#64748b">摩擦系数 μ</text>
+  <text x="690" y="228" text-anchor="end" font-size="12" fill="#64748b">惯性数 I →</text>
+</svg>
+<figcaption><b>图 3-5</b>　（a）黏聚力 q<sub>c</sub> 把屈服线整体往上抬：干砂过原点，湿粉、高黏粉各自抬高一截，同一个"压紧程度"下能扛住更大的搓力。<b>三条线的 μ 都取 0.6，q<sub>c</sub> 取 0 / 0.4 / 0.8，仅为示意。</b>（b）摩擦系数随惯性数 I 从 μ₁ 过渡到 μ₂，把"流得越快越涩"写进本构。</figcaption>
+</div>
+
+<p>率相关性用<b>惯性数</b>（inertial number，I——一个无量纲的"流动剧烈程度"指标）描述：</p>
+
+$$
+I=\frac{d_g\,\dot\gamma}{\sqrt{p/\rho_s}},\qquad
+\mu(I)=\mu_1+\frac{\mu_2-\mu_1}{1+I_0/I}.
+$$
+
+<p class="formula-note"><span class="kv">d<sub>g</sub></span>：颗粒直径。<span class="kv">γ̇</span>：剪切速率（流动得多快）。<span class="kv">ρ<sub>s</sub></span>：颗粒材料密度。<span class="kv">μ<sub>1</sub></span>：准静态（慢）摩擦系数。<span class="kv">μ<sub>2</sub></span>：快速流动摩擦系数。<span class="kv">I<sub>0</sub></span>：过渡发生的惯性数。</p>
+
+<p>准静态时 I → 0，μ → μ<sub>1</sub>；快速流动时 I → ∞，μ → μ<sub>2</sub>。这解释了为什么料仓卸料时"流得越快越涩"。为了避免 p → 0 时 I 出现除零，工程上用平移压力 p̄ = p + q<sub>c</sub>/μ<sub>1</sub> 代替 p。至于<b>含水率</b>，没有可以直接用的本构，工程上用一个代理量：让黏聚力随塑性应变软化，q<sub>c</sub> = q<sub>c</sub><sup>0</sup>·e<sup>−ξ·ε<sup>ps</sup></sup>——湿粉被反复剪切之后黏聚下降。</p>
+
+<p>数值上为什么可行：屈服判据只是把 μ 从一个常数换成一个标量函数 μ(I)，而 I 用上一步的剪切速率算好。于是返回映射仍然是"沿径向缩回去"，每个粒子做 1–3 次标量迭代就收敛，GPU 上是一个固定次数的循环，不存在线程发散。Newton 的 implicit MPM 已经带了 <code>yield_pressure / tensile_yield_ratio / yield_stress</code> 三个参数，调研核实它们与 DP 的 (μ, q<sub>c</sub>) 参数化语义等价——所以"加黏聚"是加三个标量，不是重写求解器。</p>
+
+<h3 id="s3-5">3.5　金属：回形针为什么弯了不回</h3>
+
+<p><b>金属"弯了不回"，是因为它一旦超过某个应力就永久改形状；计算上只需要一句"先假设没屈服，算完再检查，超了就按比例把应力缩回到屈服面上"。</b></p>
+
+<p>金属的屈服只取决于等效剪应力 q，与静水压力无关——这和上一节颗粒的 DP 正好相反，这叫 <b>J2 塑性</b>（J2 plasticity）。计算流程叫<b>返回映射</b>（return mapping）：先假设这一步全是弹性，算出试探应力；如果它的等效剪应力超过了屈服应力 σ<sub>y</sub>，就把偏应力整体缩小，缩掉的那部分转成塑性应变。最简的理想塑性情形只有一行：</p>
+
+$$
+q^{\text{trial}}>\sigma_y\quad\Longrightarrow\quad
+\mathbf s^{n+1}=\frac{\sigma_y}{q^{\text{trial}}}\,\mathbf s^{\text{trial}} .
+$$
+
+<p class="formula-note"><span class="kv">q<sup>trial</sup></span>：试探等效剪应力（假设全弹性算出来的）。<span class="kv">σ<sub>y</sub></span>：屈服应力（可以随累计塑性应变升高，那就是硬化）。<span class="kv">s<sup>trial</sup></span>：试探偏应力。<span class="kv">s<sup>n+1</sup></span>：修正后的偏应力——方向不变，只是按比例缩小到刚好落在屈服面上。</p>
+
+<p>真正让求解器快速收敛的关键是<b>一致切线</b>（consistent tangent）：给牛顿迭代用的"导数"必须和离散后的公式严格一致，否则收敛速度从二次掉回线性。工作量约 3.5 人周，验收标准很明确：单轴、纯剪、循环滞回三组对拍，回弹角误差 &lt;5%。</p>
+
+<p>损伤与断裂用<b>相场损伤</b>（phase-field damage）一句话带过：把"裂纹"变成一个平滑的标量场，0 表示完好、1 表示断开，让它在能量驱动下自己长出来；好处是断裂能和裂纹宽度这两个参数可以被梯度方法标定，而不是靠试错；代价是多一个标量场，步长限制更严。工作量约 5 人周，放在第二年。</p>
+
+<h3 id="s3-6">3.6　降阶：用 5 个主成分代替 1000 个自由度</h3>
+
+<p><b>把 1000 个自由度的仿真压成 5 个"典型形状"的组合，用的时候只算这 5 个系数——快上百倍，代价是它只在"见过的情况"里准。</b></p>
+
+<p><b>POD</b>（Proper Orthogonal Decomposition，本征正交分解）的人话版是：先老老实实跑几十次全阶仿真，把每次的形状存成"快照"，然后找出最像的几种形状（主成分），之后的仿真只允许用这几种形状的加权组合来表达。类比：与其记住 1000 个人的身高体重，不如记住"平均体型 + 三个主要变化方向"，任何人基本都能用这几个方向拼出来。误差界也是可以事先算出来的硬界：</p>
+
+$$
+\|u-u_r\|_2\le\sqrt{\sum_{i>r}\sigma_i^{2}} .
+$$
+
+<p class="formula-note"><span class="kv">u</span>：全阶解。<span class="kv">u<sub>r</sub></span>：降阶解。<span class="kv">σ<sub>i</sub></span>：第 i 个奇异值，衡量第 i 种形状的重要程度。<span class="kv">r</span>：保留的维数。含义：<b>被丢掉的形状越不重要，误差越小</b>，而且这个界在训练阶段就能算出来。</p>
+
+<p>但只做投影还不够快：每一步仍然要遍历所有单元去算内力。<b>ECM</b>（Empirical Cubature Method，经验求积法）的做法是只挑 m 个积分点并配上一组非负权重，让"只用这 m 个点算出来的结果"尽量接近"用全部单元算出来的结果"。于是单步成本从 O(单元数) 降到 O(m)，典型的 m 只有单元数的 1–5%，理论上对应 20–100 倍加速——注意这是理想上限，不是实测。</p>
+
+<p>它什么时候会失效：</p>
+<ul>
+  <li><b>工况没见过。</b>外载荷或几何参数跑出了训练范围，这几种典型形状拼不出新的解，误差会突然放大。</li>
+  <li><b>接触斑会移动。</b>压力场不光滑、接触位置在变，接触力也需要单独的一组基来处理——这条路线目前没有公开代码，计划放到 ECM 与耦合都跑通之后，不占第一年的关键路径。</li>
+  <li><b>选点会漂移。</b>参数一变，原来挑的积分点就不再是最优，需要重新选；选点不当还会让矩阵失去正定性。</li>
+</ul>
+
+<h3 id="s3-7">3.7　耦合：两个部门对账</h3>
+
+<p><b>两个求解器各算各的，然后对着同一份界面数据对账，对不上就按差额罚，罚几轮就一致了——这就是 ADMM。</b></p>
+
+<p><b>ADMM</b>（Alternating Direction Method of Multipliers，交替方向乘子法）的人话版就是两个部门对账：① 各自先算——部门 A 用自己的模型算一遍，把界面上的量交出去，部门 B 也用自己的模型算一遍；② 对账——把两边的界面结果相减得到差额；③ 罚——把差额乘以罚系数 ρ 加回各自的目标里，让它们下一轮更想靠近对方；④ 反复几轮，直到差额小于容差。它要解的问题是：</p>
+
+$$
+\min_{x,z}\ f(x)+g(z)\quad\text{s.t.}\quad Ax+Bz=c .
+$$
+
+<p class="formula-note"><span class="kv">x</span>：求解器 A 的未知量（刚体、关节）。<span class="kv">z</span>：求解器 B 的未知量（软体、颗粒）。<span class="kv">f、g</span>：各自的目标函数（能量或代价）。<span class="kv">Ax + Bz = c</span>：两边在界面上必须一致这条规则。<span class="kv">ρ</span>：罚系数，只影响收敛速度，不影响最终解——和 3.3 节的 κ 是同一个道理。</p>
+
+<p>在凸问题上 ADMM 的收敛速度有保证；接触是非凸的，理论上只能保证收敛到一个不动点，工程上靠阻尼、限制迭代次数和回滚（子步失败就退回到两边都一致的状态）来保证稳定。Newton 的 <code>SolverCoupledADMM</code> 已经把跨求解器接触、回滚、有效质量都做完了（约 4.4k 行），官方例子就是 MuJoCo+VBD 与 MuJoCo+MPM——插槽是现成的，缺的是"更好的物理"。</p>
+
+<p>为什么不用 preCICE 做主循环：它是分区耦合框架，交换延迟在毫秒量级，隐式耦合靠另一套迭代加回滚机制，这和 ADMM 的回滚语义互相冲突，放进 1 kHz 的主循环会吃掉实时预算。所以它的定位应该是"连接厂商求解器（Abaqus、CalculiX）的网关"，而不是主步进。</p>
+
+<h3 id="s3-8">3.8　一张翻译表</h3>
+
+<p><b>把这一章压成一张表：左边是你在生活里见过的东西，中间是它在数学里长什么样，右边是它能替工程师做什么、我们打算怎么做。</b></p>
+
+<table>
+  <tr><th style="width:10%">层</th><th style="width:18%">生活类比</th><th style="width:24%">数学对象</th><th style="width:22%">工程作用</th><th>本项目的做法</th></tr>
+  <tr><td><b>接触</b></td><td>地铁挤门</td><td>互补条件 → barrier 势 + 滞后摩擦势</td><td>严格不穿透，接触力可标定</td><td>IPC barrier + lagged friction，3–4 人周，MIT</td></tr>
+  <tr><td><b>几何</b></td><td>橡皮筋拉长</td><td>约束投影（XPBD）／总能量最小化（VBD）</td><td>形状不跑偏，但不算材料历史</td><td>留作基线；barrier 作为能量项接入</td></tr>
+  <tr><td><b>材料·颗粒</b></td><td>面粉堆塌角</td><td>DP 屈服面 + 黏聚 q<sub>c</sub> + μ(I)</td><td>算准堆积角与卸料速率</td><td>在现有 MPM 上加三个标量</td></tr>
+  <tr><td><b>材料·金属</b></td><td>回形针弯了不回</td><td>J2 屈服 + 返回映射 + 一致切线</td><td>算准压装与回弹</td><td>J2 模块，约 3.5 人周</td></tr>
+  <tr><td><b>降阶</b></td><td>5 个代表管全场</td><td>POD 基 + ECM 选点</td><td>毫秒级 rollout，支撑 RL/MPC</td><td>ECM 超降阶后端；接触降阶放第二年</td></tr>
+  <tr><td><b>耦合</b></td><td>两个部门对账</td><td>ADMM 增广拉格朗日</td><td>多个求解器在同一步里保持一致</td><td>复用现有 SolverCoupledADMM 槽位</td></tr>
+</table>
+
+<div class="figure">
+<svg viewBox="0 0 730 300" style="width:100%;height:auto;display:block;font-family:'Noto Sans CJK SC',system-ui,sans-serif" role="img" aria-label="四层翻译表：生活类比、数学对象、工程作用与本项目做法">
+  <rect x="5" y="10" width="710" height="32" fill="#f8fafc" stroke="#cbd5e1"/>
+  <g stroke="#e2e8f0" stroke-width="1">
+    <line x1="75" y1="10" x2="75" y2="258"/><line x1="205" y1="10" x2="205" y2="258"/>
+    <line x1="375" y1="10" x2="375" y2="258"/><line x1="540" y1="10" x2="540" y2="258"/>
+    <line x1="5" y1="96" x2="715" y2="96"/><line x1="5" y1="150" x2="715" y2="150"/>
+    <line x1="5" y1="204" x2="715" y2="204"/>
+  </g>
+  <rect x="5" y="42" width="70" height="216" fill="#f2f9e8" stroke="#e2e8f0"/>
+  <rect x="5" y="42" width="710" height="216" fill="none" stroke="#cbd5e1"/>
+  <g font-size="12.5" font-weight="700" fill="#334155" text-anchor="middle">
+    <text x="40" y="31">层</text><text x="140" y="31">生活类比</text><text x="290" y="31">数学对象</text>
+    <text x="457" y="31">工程作用</text><text x="627" y="31">本项目做法</text>
+  </g>
+  <g font-size="12" fill="#3f6212" font-weight="700" text-anchor="middle">
+    <text x="40" y="75">接触</text><text x="40" y="129">材料</text><text x="40" y="183">降阶</text><text x="40" y="237">耦合</text>
+  </g>
+  <g font-size="12" fill="#0f172a" text-anchor="middle">
+    <text x="140" y="75">地铁挤门</text><text x="140" y="129">面粉堆塌角</text>
+    <text x="140" y="183">5 个代表管全场</text><text x="140" y="237">两个部门对账</text>
+    <text x="290" y="75">互补条件 + barrier 势</text><text x="290" y="129">DP 屈服面 + μ(I)</text>
+    <text x="290" y="183">POD 基 + ECM 选点</text><text x="290" y="237">ADMM 增广拉格朗日</text>
+    <text x="457" y="75">不穿透、力可标定</text><text x="457" y="129">算准堆积角与回弹</text>
+    <text x="457" y="183">毫秒级 rollout</text><text x="457" y="237">多求解器同一步</text>
+    <text x="627" y="75">IPC barrier + lagged 摩擦</text><text x="627" y="129">黏聚 q_c + J2 返回映射</text>
+    <text x="627" y="183">ECM 超降阶后端</text><text x="627" y="237">SolverCoupledADMM 槽位</text>
+  </g>
+  <text x="360" y="282" text-anchor="middle" font-size="11.5" fill="#64748b">读法：左边是生活里见过的东西，中间是它在数学里的样子，右边是它替工程师做什么、我们打算怎么做。</text>
+</svg>
+<figcaption><b>图 3-6</b>　四层的"翻译表"压缩版。完整版见上表，多出的"几何"一行说明 XPBD/VBD 在本项目里的定位是基线而不是目标。</figcaption>
+</div>
+
+<h3 id="s3-9">3.9　校准：参数不是猜出来的</h3>
+
+<p><b>仿真里的 K、μ、q<sub>c</sub> 不是"设一个好看的值"，而是用几次便宜实验反推出来的；难点是它们会互相冒充，所以实验必须设计得让每个参数露出真面目。</b></p>
+
+<p>做法很朴素：把实验测到的力—位移曲线和仿真算出的同一条曲线相减，调参数让差距最小——这就是一个反问题。麻烦在于可辨识性（identifiability）：K 和 μ 在曲线上长得很像，把 K 调大一点、μ 调小一点，能得到几乎同一条线。只压一次，两个参数分不开；必须再加切向滑动和卸载，让刚度、摩擦、黏聚各自留下不同的"指纹"。</p>
+
+$$
+\min_{\boldsymbol\theta}\ \sum_{k}\left\|\,y_k^{\text{sim}}(\boldsymbol\theta)-y_k^{\text{exp}}\,\right\|^{2},
+\qquad
+\boldsymbol\theta=\{K,\mu,q_c,\mu_1,\mu_2,\sigma_y\}.
+$$
+
+<p class="formula-note"><span class="kv">θ</span>：要反推的参数集合。<span class="kv">y<sup>sim</sup></span>：仿真在某个实验条件下的输出（力、位移、角度）。<span class="kv">y<sup>exp</sup></span>：同一条件下的实验测量。<span class="kv">k</span>：第 k 个实验工况。含义：找一组参数，让所有工况的仿真曲线整体最贴近实验。</p>
+
+<p>所以校准层的产出不是"一组数"，而是<b>参数 + 置信区间 + 实验设计</b>。这也解释了为什么"标定从 5 天降到 1 天"必须和"实验怎么设计"一起做：实验选得对，参数才分得开，才不用反复试错。</p>
+
+<div class="callout blue">
+  <div class="t">这一章的落点</div>
+  <p style="margin:6px 0">四层都满足同一套判据：<b>数学对象明确</b>（有公式、有适定性依据）、<b>数值上可控</b>（有已知的稳定条件）、<b>GPU 上可映射</b>（每一步都是逐点或逐接触对的小计算）、<b>工程上可落地</b>（许可干净或公式齐全）。真正需要自研的只有两处：<b>预滑移记忆</b>和<b>接触降阶</b>，它们都不是第一年的关键路径。</p>
+</div>
