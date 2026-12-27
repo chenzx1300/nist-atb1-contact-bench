@@ -386,7 +386,7 @@ video{width:100%;border-radius:8px;background:#000;display:block;margin:8px 0 2p
 <h2>还没做的（下一步）</h2>
 <div class="card">
 <ol>
-<li><b>柔性体评测集调研</b>：全球范围「车门密封条 / 密封圈装配」的开源评测集目前看到 0 个；正在做一轮系统调研（单独的调研笔记）。目前只能用 MuJoCo 官方 flex 模型 + 自建密封条代理场景。</li>
+<li><b>柔性体评测集调研（已完成）</b>：全球「车门密封条 / 密封圈 / gasket 压入槽」的开源仿真 benchmark = <b>0 个</b>（GitHub / HF / arXiv 都搜了）；可借的只有 CASE 2024 gasket-assembly（真机、无仿真）。详见 <a href="flex_seal_research.html">调研页</a> / <code>research/FLEX_SEAL_BENCH_SWEEP.md</code>。CPU 上唯一 0 穿透刚-柔路线 = Newton DAT（<code>rigid_soft_enable_dat</code>），下一步做它对 d̂ 的对照。</li>
 <li><b>真值锚点</b>：没有真机/FEM 的力-位移曲线；现在所有结论都是相对比较（barrier vs 软），不能说“谁更接近真实”。</li>
 <li><b>真实 NIST CAD</b>：主表用 72 边形代理孔；换真 CAD 要重跑主表。</li>
 <li><b>d̂ 截断平滑化</b>（去掉 NaN）：3 行代码的活。</li>

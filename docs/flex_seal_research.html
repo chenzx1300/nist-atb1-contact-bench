@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>调研：车门密封条 / 密封圈 装配评测集与刚-柔接触求解器</title>
+<style>
+body{margin:0;background:#0e1217;color:#e6ecf3;font:16px/1.85 -apple-system,"Noto Sans CJK SC","PingFang SC",sans-serif}
+.wrap{max-width:1060px;margin:0 auto;padding:34px 22px 120px}
+h1{font-size:23px;margin:0 0 4px;line-height:1.45}
+h2{font-size:20px;margin:44px 0 6px;color:#9fcbff;border-left:4px solid #3d7eea;padding-left:10px}
+h3{font-size:16.5px;margin:22px 0 4px;color:#cfe3ff}
+.sub{color:#8a97a6;font-size:13.5px}
+.card{background:#161b22;border:1px solid #26303c;border-radius:12px;padding:14px 18px;margin:12px 0}
+.big{font-size:18px;font-weight:600}
+.tldr{background:#121e2a;border:1px solid #2c4661}
+table{width:100%;border-collapse:collapse;font-size:13px;margin:8px 0}
+td,th{border-bottom:1px solid #25303c;padding:5px 6px;text-align:left;vertical-align:top}
+th{color:#8a97a6;font-weight:600}
+.ok{color:#58d18a}.warn{color:#f0b34a}.bad{color:#f2706e}.mute{color:#8a97a6}
+code{background:#1d2530;padding:1px 6px;border-radius:5px;font-size:13px;color:#ffd9a0}
+a{color:#7fb5ff}
+ul,ol{margin:6px 0 6px 22px;padding:0} li{margin:5px 0}
+.step{font-weight:700;color:#fff;background:#22303f;border-radius:6px;padding:1px 8px;margin-right:7px;font-size:14px}
+</style></head><body><div class="wrap">
+
+<h1>调研：车门密封条 / 密封圈（gasket / O-ring）装配的评测集，与刚–柔接触求解器</h1>
+<div class="sub">2026-12-27 · 完整笔记（172 行、104 个 URL）：<code>benchmarks/nist_atb1/v1/research/FLEX_SEAL_BENCH_SWEEP.md</code> ·
+  上一页：<a href="from_scratch_summary.html">逐场景总结</a> · <a href="results_videos.html">视频对比</a> · <a href="index.html">首页</a></div>
+
+<div class="card tldr">
+<div class="big">三句话结论</div>
+<ol>
+<li><b>全球没有公开的「车门密封条 / 密封圈 / gasket 压入槽」仿真评测集</b>（GitHub、Hugging Face、arXiv 都搜了：`weatherstrip`、`gasket`、`grommet`、`o-ring`、`door seal` 均无仿真任务包）。<b>只能自建</b>（我们已有 <code>soft_seal_insert</code> v0）。</li>
+<li><b>唯一能借「任务定义 + 评分 + 真机数据」的是 CASE 2024 的 gasket-assembly</b>（柔性垫圈对齐并压入窄槽，UR5 真机，Apache-2.0，100 次试验，无仿真）；线缆插接那边有 WireCraft / WireFishing-M / VABAR 可借数据/引用，但都不是密封条。</li>
+<li><b>刚–柔「0 穿透」求解器</b>：MuJoCo 4.1 的 <code>ipc</code> 只覆盖「dim-2 软体 vs 静态几何」（管不了运动压头，与我们 S6 的实测一致）；本机 CPU 上唯一有 0 穿透保证的刚–柔路线是 <b>Newton VBD 的 DAT（<code>rigid_soft_enable_dat</code>）</b>——比我们目前自己改的 d̂ barrier 更“官方”。IPC 系（libuipc / Genesis IPC coupler）要 GPU。</li>
+</ol>
+</div>
+
+<h2>一、柔性体装配评测集：有还是没有</h2>
+<table>
+<tr><th>名称</th><th>它是什么</th><th>能不能用</th></tr>
+<tr><td><a href="https://arxiv.org/abs/2408.12593">gasket-assembly（CASE 2024）</a><br><span class="mute">代码 Apache-2.0</span></td><td>柔性垫圈对齐并压入直线/梯形窄槽；<b>真机 UR5 + 顶置相机</b>，100 次试验，含 CAD 与真机数据</td><td class="warn">无仿真；<b>可借</b>任务定义、4 档插入/对齐评分、CAD（用于我们的密封条任务）</td></tr>
+<tr><td><a href="https://arxiv.org/abs/2606.18097">WireCraft</a>（CoRL 2026）</td><td>线缆插接（对齐 socket、插入到位、卡扣走线）；Isaac Lab + Isaac Sim，含腕部 F/T demo 脚本、UR5 真机轨迹</td><td class="mute">线缆非密封条；需 RTX GPU</td></tr>
+<tr><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12547867/">WireFishing-M</a>（CC-BY-4.0）</td><td>真机 7 种线缆插入，每条含触觉/力/多视角 RGB 多模态数据</td><td class="mute">真机数据锚点；线缆</td></tr>
+<tr><td><a href="https://arxiv.org/abs/2611.06881">VABAR</a>（Apache-2.0）</td><td>Newton 后端，6 类任务含 cable insertion / routing</td><td class="mute">需 NVIDIA GPU；线缆</td></tr>
+<tr><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9720326/">NIST ATB2 / ATB3</a></td><td>真机 task board：ATB2 皮带/柔性件、ATB3 线束（audio jack / ethernet / SATA）</td><td class="mute">与 ATB1 同源；无线条</td></tr>
+<tr><td><a href="https://github.com/nv-jonghwan/NewtonVBD_WeatherStrip">NewtonVBD_WeatherStrip</a>（社区，Apache-2.0）</td><td>双 FANUC 臂抓取 3 条闭合椭圆<b>车门密封条</b>（64 段 rod、20 mm 外径、0.40 kg）——抬升 / 拉伸 / 跌落；<b>无压入槽</b>；需 CUDA</td><td class="warn">唯一公开的「车门密封条 + Newton VBD」资产/参数参考</td></tr>
+<tr><td><a href="https://github.com/BerkeleyAutomation/VABAR">VABAR / MOAD / PreFrontier 等</a></td><td>MOAD：ATB1–4 零件扫描数据（许可未声明）；PreFrontier：工厂第一视角 video「fitting gaskets and seals」，付费许可、无仿真</td><td class="mute">仅作旁证</td></tr>
+<tr><td><b>O-ring / grommet / door seal 压入槽</b></td><td>—</td><td class="bad">0 个（GitHub / HF / arXiv 都搜了）</td></tr>
+</table>
+<div class="card"><b>可变形体 benchmark（含插入任务的）</b>：WireCraft（线缆插入，有仿真）、Clothes Hanger Insertion（真机，可变形物插入，少见）、SoftGym / DLO-Lab / DaXBench / GarmentLab / FabricBench(Newton) / SoftVTBench / HandsOn —— <b>全是布/绳/服装/体积软体，没有一个是密封条或垫圈类</b>。详见 md 第 2 节。</div>
+
+<h2>二、刚–柔接触求解器：谁能做到 0 穿透</h2>
+<table>
+<tr><th>名称</th><th>开源 / 引擎</th><th>刚–柔?</th><th>穿透保证?</th><th>本机 CPU 能跑?</th></tr>
+<tr><td><b>MuJoCo 4.1 <code>ipc</code></b> <span class="mute">(我们已用)</span></td><td>Apache-2.0 / C</td><td class="warn">仅 dim-2 flex ↔ 静态几何；运动刚体仍走普通约束行</td><td class="ok">有（CCD 验证不穿）</td><td class="ok">能</td></tr>
+<tr><td>MuJoCo 4.2 per-flex <code>flex_ipc</code></td><td>Apache-2.0</td><td>同上，可按 flex 单独开关</td><td class="ok">有</td><td class="ok">能（要升级）</td></tr>
+<tr><td>MuJoCo Warp <code>ipc.py</code></td><td>Apache-2.0 / CUDA</td><td>同 C 引擎实现</td><td class="ok">有</td><td class="bad">GPU</td></tr>
+<tr><td><b>Newton VBD 的 DAT</b>（<code>rigid_soft_enable_dat</code>）</td><td>Apache-2.0 / Python+Warp</td><td class="ok">刚体–粒子（rigid–soft）</td><td class="ok">有（「free of new penetrations between detections」，SIGGRAPH 2026，arXiv 2604.15513）</td><td class="ok">能</td></tr>
+<tr><td>Newton VBD 默认 / log barrier</td><td>同</td><td class="ok">是</td><td class="bad">默认罚；log barrier 只在穿透 &gt; r/2 才启用（我们实测）</td><td class="ok">能</td></tr>
+<tr><td>IPC 参考实现 (Li 2020) / Codim-IPC / Rigid-IPC / PolyFEM / ipc-toolkit</td><td>MIT / Apache / C++</td><td class="warn">可变形体↔障碍物（Rigid-IPC 只做刚–刚；ipc-toolkit 只是库）</td><td class="ok">有</td><td class="ok">能（但没机器人动力学/刚–柔耦合）</td></tr>
+<tr><td>libuipc / Genesis IPC coupler / AL-IPC</td><td>Apache-2.0 / CUDA</td><td class="ok">是（刚体 ABD + FEM + 布 + 关节）</td><td class="ok">有</td><td class="bad">GPU（CPU 支持说法冲突，UNVERIFIED）</td></tr>
+<tr><td>Zhao &amp; Choo (CMAME 393:114820)</td><td>论文，无公开代码</td><td class="bad">否（有限元内界面）</td><td class="ok">有</td><td>—</td></tr>
+<tr><td>Drake hydroelastic / compliant contact</td><td>BSD-3</td><td class="warn">名义刚体+软层</td><td class="bad">明确允许轻微穿透</td><td class="ok">能</td></tr>
+</table>
+<div class="card"><b>对我们的意义（三条）</b>：
+<ol>
+<li><b>MuJoCo 4.1 ipc 的边界已被官方文档确认</b>：运动压头/运动槽不在范围內（我们 S6 的 496 µm 结论与此一致）；要按 flex 开关就升 4.2.0（<code>model.flex_ipc</code>）。</li>
+<li><b>我们给 Newton 加的 d̂ barrier 有“官方对应物”</b>：Newton 自带的 log barrier 起点 τ=r/2，在 µm 级没用（我们实测过）；另一个开关 <code>rigid_soft_enable_dat</code>（Divide-and-Truncate）是官方的「刚–柔接触不产生新穿透」保证——<b>下一步最便宜的实验：在我们的钉边布场景上开 DAT，对照我们 d̂ 的结果（7926 → 1263 µm）</b>。</li>
+<li><b>想给“运动刚体 vs 柔性体”硬保证</b>：Newton DAT 是 CPU 唯一路线；IPC 的强保证要 GPU（libuipc / Genesis IPC coupler）。</li>
+</ol></div>
+
+<h2>三、车门密封条装配的真机资料：有论文、没数据</h2>
+<ul>
+<li>TU/e 硕士论文 <a href="https://research.tue.nl/en/studenttheses/robotic-assembly-of-weatherstrips">Robotic Assembly of Weatherstrips</a>（2016）</li>
+<li>Fraunhofer IPA + 3M <a href="https://publica.fraunhofer.de/documents/N-77550.html">Robotik 2008 机器人铺自粘车门密封条</a>、<a href="https://publica.fraunhofer.de/documents/N-67012.html">2007</a></li>
+<li>KITECH 2026 <a href="https://www.dbpia.co.kr/journal/articleDetail?nodeId=NODE12940321">视觉协同机器人 weatherstrip 抓取与装配</a></li>
+<li>Ford Ranger 车门密封条自动化报道 <a href="https://www.fromtheroad.ford.com/img/en/articles/2024/how-ford-robot-helpers-ensure-each-ranger-door-is-weatherproof">fromtheroad.ford.com</a>；3M 视频 <a href="https://www.youtube.com/watch?v=fI7H595ZnIM">YouTube</a></li>
+<li>同类环形弹性件装配（O-ring/橡皮筋）：ROBOMECH 2017 <a href="https://link.springer.com/article/10.1186/s40648-017-0088-0">Springer</a>、Assembly Automation 2018 <a href="https://doi.org/10.1108/aa-12-2016-181">DOI</a>、ICRA 2019 <a href="https://doi.org/10.1109/icra.2019.8794120">DOI</a></li>
+</ul>
+<p class="sub">均无公开的力-位姿轨迹数据 → 不能当训练/评测用；只能引作“工业上确实在做这件事”。</p>
+
+<h2>四、用这轮调研能怎么干（给“车门密封圈场景”的具体方案）</h2>
+<ol>
+<li><b>自建 <code>soft_seal_insert</code> 起步</b>（我们已有 v0）：任务定义与评分借 CASE 2024（直线/梯形槽、分段压入、插入率×对齐率 4 档）；几何参考它的 CAD；材料/段数参数参考 NewtonVBD_WeatherStrip（64 段 rod、20 mm 外径、0.40 kg、bend 1.20 N·m/rad）——并写明「1D rod 不做截面压缩，≠ 真实的空心泡管/唇边」。</li>
+<li><b>摆三列对照</b>：① MuJoCo 4.1 默认 flex 软接触；② MuJoCo 4.1 <code>ipc</code>（0 穿透只对静态槽壁；压头改成运动刚体后按文档会退回约束行——可发表的否定结果）；③ <b>Newton VBD：默认罚 → d̂ barrier（我们）→ DAT（<code>rigid_soft_enable_dat</code>）</b>。</li>
+<li><b>先做那个最便宜的新实验</b>：钉边布场景开 DAT，和我们的 d̂（7926 → 1263 µm）正面对照——这能回答“我们改的 d̂ 与 Newton 官方 DAT 差多少”。</li>
+<li><b>指标口径照 ATB1 扩</b>：最大穿透（用顶点到槽面几何距离自算，别拿 <code>mj_contactForce</code> 代替）、压入力-位移峰值、压入后保持/回弹、卡滞判定、CPU 步时；同时报接触模型/求解器设置。</li>
+<li><b>真机锚点只引不造</b>：gasket-assembly（真机+CAD）、WireFishing-M（多模态数据）、NIST ATB2/3（线束/皮带规则）。<b>不要写「O-ring/grommet/weatherstrip 有公开 benchmark」</b>——检索结果是没有。</li>
+</ol>
+
+<div class="sub" style="margin-top:26px">文件：<code>benchmarks/nist_atb1/v1/research/FLEX_SEAL_BENCH_SWEEP.md</code>（完整表格 + 104 个 URL + raw 快照在同一个 <code>research/raw/</code>）。<br>
+相关：<a href="from_scratch_summary.html">逐场景总结（S1–S7）</a> · <a href="results_videos.html">视频对比页</a> · <a href="overall_report.html">整体汇报</a> · <a href="ab_results_report.html">A+B 落地</a></div>
+</div></body></html>
