@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>整体汇报：接触模型 vs 求解器 —— 现在的结论、缺什么、下一步</title>
+<style>
+body{margin:0;background:#0e1217;color:#e6ecf3;font:16px/1.85 -apple-system,"Noto Sans CJK SC","PingFang SC",sans-serif}
+.wrap{max-width:1040px;margin:0 auto;padding:34px 22px 100px}
+h1{font-size:24px;margin:0 0 4px}
+h2{font-size:20px;margin:38px 0 8px;color:#9fcbff;border-left:4px solid #3d7eea;padding-left:10px}
+h3{font-size:16.5px;margin:20px 0 4px;color:#cfe3ff}
+.sub{color:#8a97a6;font-size:13.5px}
+.card{background:#161b22;border:1px solid #26303c;border-radius:12px;padding:14px 16px;margin:12px 0}
+.big{font-size:18px;font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:13.5px;margin:6px 0}
+td,th{border-bottom:1px solid #25303c;padding:6px 6px;text-align:left;vertical-align:top}
+th{color:#8a97a6;font-weight:600}
+.ok{color:#58d18a}.warn{color:#f0b34a}.bad{color:#f2706e}.mute{color:#8a97a6}
+code{background:#1d2530;padding:1px 6px;border-radius:5px;font-size:13px;color:#ffd9a0}
+a{color:#7fb5ff}
+ul,ol{margin:6px 0 6px 22px;padding:0} li{margin:5px 0}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:20px;margin-right:6px;border:1px solid #34404d}
+.t-done{color:#58d18a;border-color:#2b6a48}.t-do{color:#f0b34a;border-color:#6b5527}.t-blk{color:#f2706e;border-color:#6b3030}
+</style></head><body><div class="wrap">
+
+<h1>整体汇报：接触模型 vs 求解器 —— 结论、缺口、下一步</h1>
+<div class="sub">2026-12-27 · 仓库 <code>sim2real</code>（公开：<a href="https://github.com/chenzx1300/nist-atb1-contact-bench">chenzx1300/nist-atb1-contact-bench</a>，最新 commit ad1ea7a）· 数字全部来自 <code>benchmarks/nist_atb1/v1/results/*.json</code></div>
+
+<h2>一、一页纸结论</h2>
+<div class="card">
+<div class="big">在 0.104 mm 间隙的紧配合 peg-in-hole 里，决定仿真保真度的是“接触模型”，不是“求解器”。</div>
+<ul>
+<li><b>刚性 peg-in-hole（核心结论）</b>：同样 0.10 mm 偏移，PGS / CG / Newton 三种求解器的软接触穿透都在 <b>31.7–31.8 µm</b>、都卡在 2.07–2.17 mm 进不去，峰值力 16–21 N；换成 barrier 接触：穿透 <b>0 µm</b>、全插 2.95 mm、峰值力 <b>3.16 N</b>。三个求解器彼此几乎无差别 → 求解器不是瓶颈。</li>
+<li><b>更难的工况（1° 倾斜）</b>：软接触从 0.05 mm 偏移就开始失败（2.04 mm），barrier 四个偏移全通（2.94–2.95 mm，0.59–4.23 N）。</li>
+<li><b>但 barrier 不是万灵药（已知弱点）</b>：一加“顺应夹持”，barrier 就数值爆炸（穿透 ~2000 µm、力 1520–2924 N）；这时软接触反而稳定（2.93–2.94 mm，穿透 22–41 µm）。</li>
+<li><b>柔性体（MuJoCo rj45 卡扣 / 自建密封条）</b>：默认软 flex 接触穿透 582 µm、接触力 35 N；开 <code>ipc</code> 2D barrier 后穿透 <b>0 µm</b>、12 个接触顶点、<code>flexvert_lambda</code> 5.34（力读数要通过 lambda，不是 contact force）。自建密封条：默认 737 µm → ipc 495.9 µm（部分改善）。</li>
+<li><b>Newton VBD 侧</b>：自带的刚–柔 log barrier 起点是粒子半径的一半（r=3 mm → 1.5 mm），µm 尺度等于没有；我们自己给 Newton 内核加了 <code>rigid_soft_contact_barrier_dhat</code>（默认关，+42/−1 行），数值曲线已用 Newton 自己的函数验对（d̂=0.1 mm 时 50 µm 处 5 N、99 µm 处 449 N、≥d̂ 截断），但还缺一个 µm 级穿透的 VBD 场景来出“穿透降到多少”的硬数字。</li>
+</ul>
+</div>
+
+<h2>二、证据表（全部来自 JSON）</h2>
+<h3>1) 刚性 peg-in-hole：0°、无顺应（dt 0.5 ms，5 mm/s，72 边形代理孔）</h3>
+<table>
+<tr><th>偏移</th><th>接触</th><th>求解器</th><th>插入深度 mm</th><th>峰值穿透 µm</th><th>峰值接触力 N</th><th>严格成功</th></tr>
+<tr><td rowspan="4">0.05 mm</td><td rowspan="3">软</td><td>PGS</td><td>2.937</td><td>0.0</td><td>0.00</td><td class="ok">✓</td></tr>
+<tr><td>CG</td><td>2.937</td><td>0.0</td><td>0.00</td><td class="ok">✓</td></tr>
+<tr><td>Newton</td><td>2.937</td><td>0.0</td><td>0.00</td><td class="ok">✓</td></tr>
+<tr><td>barrier</td><td>PGS</td><td>2.942</td><td>0.0</td><td>0.88</td><td class="ok">✓</td></tr>
+<tr><td rowspan="4">0.08 mm</td><td rowspan="3">软</td><td>PGS</td><td>2.053</td><td>26.2</td><td>16.08</td><td class="bad">✗</td></tr>
+<tr><td>CG</td><td>1.542</td><td>26.2</td><td>16.81</td><td class="bad">✗</td></tr>
+<tr><td>Newton</td><td>2.345</td><td>26.2</td><td>15.98</td><td class="bad">✗</td></tr>
+<tr><td>barrier</td><td>PGS</td><td>2.947</td><td>0.0</td><td>2.14</td><td class="ok">✓</td></tr>
+<tr><td rowspan="4">0.10 mm</td><td rowspan="3">软</td><td>PGS</td><td>2.172</td><td>31.7</td><td>17.67</td><td class="bad">✗</td></tr>
+<tr><td>CG</td><td>2.172</td><td>31.8</td><td>16.20</td><td class="bad">✗</td></tr>
+<tr><td>Newton</td><td>2.074</td><td>31.7</td><td>21.06</td><td class="bad">✗</td></tr>
+<tr><td>barrier</td><td>PGS</td><td>2.950</td><td>0.0</td><td>3.16</td><td class="ok">✓</td></tr>
+</table>
+
+<h3>2) 1° 倾斜（无顺应）与 顺应夹持（kx=200, kth=20）</h3>
+<table>
+<tr><th>工况</th><th>接触</th><th>偏移 0.00</th><th>0.05</th><th>0.08</th><th>0.10</th></tr>
+<tr><td>1° 倾斜</td><td>软</td><td class="ok">2.94 mm ✓</td><td class="bad">2.04 mm ✗</td><td class="bad">2.04 mm ✗ (26.8 µm)</td><td class="bad">0.00 mm ✗ (42.6 µm)</td></tr>
+<tr><td>1° 倾斜</td><td>barrier</td><td class="ok">2.94 / 0.59 N ✓</td><td class="ok">2.94 / 2.30 N ✓</td><td class="ok">2.95 / 3.48 N ✓</td><td class="ok">2.95 / 4.23 N ✓</td></tr>
+<tr><td>顺应夹持 0°</td><td>软</td><td class="ok">2.94 mm ✓</td><td class="ok">2.94 mm ✓</td><td class="ok">2.93 mm ✓ (22.2 µm)</td><td class="ok">2.93 mm ✓ (40.2 µm)</td></tr>
+<tr><td>顺应夹持 0°</td><td>barrier</td><td class="bad">0.60 mm ✗ 2612 N</td><td class="warn">2.62 mm 2026 N</td><td class="bad">1.94 mm ✗ 2224 N</td><td class="bad">0.00 mm ✗ 1521 N</td></tr>
+</table>
+<div class="sub">顺应夹持下 barrier 全部穿透 ≈2000 µm、力 1.5–2.9 kN（数值爆炸）；1° 倾斜 + 顺应时 barrier 四格全爆。</div>
+
+<h3>3) L2 自由抓取–插入（力控 10 N 夹持，靠摩擦带销）</h3>
+<table>
+<tr><th>偏移</th><th>soft 插入深度 / 成功</th><th>barrier 插入深度 / 成功</th></tr>
+<tr><td>0.00</td><td>4.580 mm ✓</td><td>4.577 mm ✓</td></tr>
+<tr><td>0.05</td><td>4.581 mm ✓</td><td>4.577 mm ✓</td></tr>
+<tr><td>0.08</td><td>4.595 mm ✓</td><td>4.577 mm ✓</td></tr>
+<tr><td>0.10</td><td class="bad">0.007 mm ✗</td><td class="ok">4.577 mm ✓</td></tr>
+</table>
+
+<h3>4) 柔性体（MuJoCo 4.1，CPU）</h3>
+<table>
+<tr><th>场景</th><th>接触模式</th><th>最终插入 mm</th><th>峰值穿透 µm</th><th>接触力读数</th><th>备注</th></tr>
+<tr><td rowspan="2">rj45 卡扣（官方 3D flex 模型）</td><td>默认软 flex 接触</td><td>15.88（到位）</td><td class="bad">582.04</td><td>35.05 N（ncon 76 / nefc 304）</td><td>0.52 ms/step</td></tr>
+<tr><td><code>ipc</code> 2D barrier</td><td>15.94（到位）</td><td class="ok">0.0</td><td>contact force 读数 0（ncon=0），<code>flexvert_lambda</code> 峰 5.34</td><td>12 个活跃接触顶点；0.52 ms/step</td></tr>
+<tr><td rowspan="2">自建密封条压入 U 槽（12×4 flex）</td><td>默认</td><td>压头 20 mm</td><td class="bad">737.0</td><td>0.2 N（actuator 9.7 N）</td><td>1.69 ms/step</td></tr>
+<tr><td><code>ipc</code></td><td>压头 20 mm</td><td class="warn">495.9</td><td>0.2 N（lambda 0.373，48 顶点）</td><td class="warn">只改善 33%，不是 0</td></tr>
+</table>
+<div class="sub">自建冲击测试（无压头、纯初速度）：默认 1.5 m/s 时穿透 976 µm 且穿墙（zmin −370 mm）；ipc 0 穿透、停在 z≈12.3 mm。</div>
+
+<h3>5) Newton VBD d̂ barrier（工程进展，尚未出场景硬数字）</h3>
+<table>
+<tr><th>项目</th><th>结果</th></tr>
+<tr><td>改动</td><td>本地 Newton 分支 <code>dhat-barrier</code>（提交 07c5970）：<code>rigid_soft_contact_barrier_dhat</code> 参数，默认 0.0 不进新分支；3 个文件 +42/−1</td></tr>
+<tr><td>law 数值验证（Newton 自己的函数，k=1e5，d̂=0.1 mm）</td><td>穿透 1 / 10 / 50 / 90 / 99 µm → 力 0.0013 / 0.135 / 5.0 / 51.3 / 448.9 N（二次罚为 0.1 / 1 / 5 / 9 / 9.9 N）；≥d̂ 截断成巨值</td></tr>
+<tr><td>布兜例子 20 帧</td><td>d̂=0：刚体 z 0.30709；d̂=10 mm：0.30906（激活、稳定）；d̂=1 mm / 0.1 mm：NaN（该场景穿透本来就是 mm 级）</td></tr>
+<tr><td>自搭“布落球” µm 级场景</td><td class="bad">没跑通：接触稀疏（~20 个），布穿球掉下去；Newton rj45 例子要 CUDA 本机跑不了</td></tr>
+</table>
+
+<h2>三、好坏结论（含原因）</h2>
+<table>
+<tr><th>#</th><th>结论</th><th>好/坏</th><th>原因</th></tr>
+<tr><td>1</td><td>接触模型优先于求解器</td><td class="ok">好</td><td>三个求解器在 0.08/0.10 mm 下穿透都在 26–32 µm、深度都卡在 1.5–2.3 mm，差异在“都失败”里没有意义；barrier 把穿透压到 0 并成功。谁的解都一样，换 solver 救不了。</td></tr>
+<tr><td>2</td><td>barrier 在刚性 peg-in-hole / 自由抓取里完胜</td><td class="ok">好</td><td>0.10 mm 偏移：穿透 0 vs 31.7 µm，力 3.16 vs 17.67 N；L2：4.577 mm 成功 vs 0.007 mm 失败。barrier 不发虚穿透、不靠摩擦硬闯。</td></tr>
+<tr><td>3</td><td>barrier + 顺应夹持会数值爆炸</td><td class="bad">坏</td><td>顺应弹簧（双刚度/欠阻尼）叠上 barrier 的强非线性刚度 → Newton 迭代发散；pen ~2000 µm、F 1.5–2.9 kN。这是现有 barrier 的硬伤，要写进“坏”的一侧。</td></tr>
+<tr><td>4</td><td>MuJoCo 的 ipc 2D barrier 在柔性体上有效</td><td class="ok">好（读数需注意）</td><td>rj45：583 µm → 0 µm，0.52 ms/step 不变，能到位；但读数变成 <code>flexvert_lambda</code>（contact force 读数 0、ncon=0），不能说“接触力 0 N”。</td></tr>
+<tr><td>5</td><td>自建密封条上 ipc 只部分改善</td><td class="warn">一般</td><td>737 → 495.9 µm（−33%）；原因可能是 flex grid 太粗（1 mm 厚、12×4）、detection band/rest gap 参数没按 µm 调。</td></tr>
+<tr><td>6</td><td>Newton 自带刚–柔 barrier 在 µm 尺度等于没有</td><td class="bad">坏</td><td>激活条件是穿透 &gt; r/2；r=3 mm → 1.5 mm 才起作用（r=200 µm → 100 µm 时力 200 N vs 二次 20 N）。所以必须改成与半径无关的 d̂。</td></tr>
+<tr><td>7</td><td>自改的 d̂ barrier：law 对了，场景还没验</td><td class="warn">半成品</td><td>数值曲线验过、参数透传验过（d̂=10 mm 时结果变且不炸）；但没有一个 µm 级穿透的 VBD 场景，出不了“穿透 582 µm → X µm”的对照数字。</td></tr>
+</table>
+
+<h2>四、还缺什么（逐项状态）</h2>
+<table>
+<tr><th>项</th><th>状态</th><th>说明</th></tr>
+<tr><td>刚性 peg-in-hole 0°/1°/顺应 三族扫描</td><td><span class="tag t-done">完成</span></td><td>32 + 12 格全部落 JSON，README 已更新。</td></tr>
+<tr><td>L2 自由抓取扫描</td><td><span class="tag t-done">完成</span></td><td>8 格。</td></tr>
+<tr><td>rj45 柔性对照（默认 vs ipc）+ 视频</td><td><span class="tag t-done">完成</span></td><td>结果与视频在仓库/页面；<code>flexvert_lambda</code> 换算成力还没做。</td></tr>
+<tr><td>自建密封条 v0</td><td><span class="tag t-done">完成</span></td><td>ipc 只降 33%；参数/网格细化没做。</td></tr>
+<tr><td>Newton d̂ barrier 进内核</td><td><span class="tag t-done">完成</span></td><td>分支 <code>dhat-barrier</code>，提交 07c5970，diff 存 research。</td></tr>
+<tr><td><b>µm 级穿透的 VBD 场景（cloth–sphere）</b></td><td><span class="tag t-blk">阻塞</span></td><td>接触稀疏/穿球，没调通；Newton rj45 例子要 CUDA。没有它就没有 d̂ 场景数字。</td></tr>
+<tr><td>渗透/接触力“真值”锚点</td><td><span class="tag t-do">缺</span></td><td>没有真机或 FEM 参考力曲线；力只能做相对比较（barrier vs 软接触），不能说“力是对的”。</td></tr>
+<tr><td><code>flexvert_lambda</code> → 接触力换算</td><td><span class="tag t-do">缺</span></td><td>rj45 ipc 模式下只有 lambda 读数，需要换成 N 再和 35.05 N 比。</td></tr>
+<tr><td>72 边形代理孔 vs 真实 NIST CAD</td><td><span class="tag t-do">缺</span></td><td>结论目前只在这个代理场景成立；换真 CAD 要重跑主表。</td></tr>
+<tr><td>论文/报告定稿（英文）</td><td><span class="tag t-do">缺</span></td><td>docs 里已有中文多篇；对外 paper 草稿未成形。</td></tr>
+</table>
+
+<h2>五、接下来怎么干（选项 + 推荐）</h2>
+<table>
+<tr><th>选项</th><th>做什么</th><th>工作量 / 成本</th><th>回答什么问题</th><th>风险</th></tr>
+<tr><td><b>A</b>（推荐）</td><td>把 cloth–sphere 的 VBD 场景调通（照 test_solver_vbd.py 写），跑 d̂ ∈ {0, 0.1, 0.2 mm} 三格，报最大穿透 / 力峰 / 帧耗时 / 是否稳定</td><td>中（半天到 1 天，CPU 就够）</td><td>“d̂ barrier 在 VBD 里真的把穿透封住吗” —— 把第 7 条从半成品变证据</td><td>Newton VBD 接触 API 文档少，可能再卡一轮</td></tr>
+<tr><td>B</td><td>MuJoCo 柔性体深化：把自建密封条细化网格 + 调 ipc 检测参数（3 mm 带 / 1 mm rest gap），并做 <code>flexvert_lambda</code>→N 换算</td><td>中（半天，纯调参）</td><td>“密封条场景能不能做到 0 穿透并且力可比”</td><td>ipc 是实验性模式，参数少，可能调不干净</td></tr>
+<tr><td>C</td><td>收敛成论文材料：英文主报告 + 仓库整理 + 把 barrier 补丁提 Newton 上游 issue/PR 说明</td><td>中（1 天，低风险）</td><td>对外可复现的 benchmark 与叙述</td><td>没有真 CAD 和真值锚点，审稿人可能挑这一点</td></tr>
+</table>
+<div class="card"><b>推荐：先 A 后 B，C 在 A/B 有结果后收。</b>理由：①A 是最小的、能立即验证的缺口，且不依赖任何新硬件；②B 不需要新代码，是纯调参，可并行；③C 现在做会卡在“Newton 那段没有加进结论”，等 A 出来一起写。</div>
+
+<h2>六、需要你定的</h2>
+<ol>
+<li>Newton 路线：继续把 VBD 场景调通（选项 A），还是先在 MuJoCo 把柔性体做透（选项 B）？</li>
+<li>“barrier + 顺应夹持爆炸”这一条：是当已知局限写进论文，还是值得专门花时间修（例如给 barrier 加自适应刚度/阻尼）？</li>
+<li>仓库要不要把 Newton 补丁作为<b>公开补丁文件</b>随仓库发（现在已存在 research 目录，Newton 源码本身没进公开仓）？</li>
+</ol>
+
+<div class="sub" style="margin-top:28px">详细页：<a href="paper_rigid_report.html">刚性主报告</a> · <a href="flexible_body_report.html">柔性体综述</a> · <a href="flex_step1_report.html">柔体第一步 W1+W2</a> · <a href="flex_step2_report.html">第二步 W3+W4</a> · <a href="flex_step3_report.html">第三步 W6（Newton d̂ barrier）</a> · <a href="newton_solvers_explained.html">求解器原理</a> · <a href="index.html">首页</a></div>
+</div></body></html>
