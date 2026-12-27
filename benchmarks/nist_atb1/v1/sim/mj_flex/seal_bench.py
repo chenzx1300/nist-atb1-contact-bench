@@ -76,6 +76,8 @@ def run(ipc=False, press_depth=0.020, ramp_s=0.5, hold_s=0.3, record_trace=False
     qadr = m.jnt_qposadr[jid]
     z_start = float(d.qpos[qadr])
     max_pen_um = 0.0
+    max_pen_static_um = 0.0   # flex vs floor / walls (static geoms: solved by IPC when the flag is on)
+    max_pen_pusher_um = 0.0   # flex vs the moving pusher (always constraint rows, even under ipc)
     peak_f = 0.0
     peak_act = 0.0
     max_lam = 0.0
@@ -90,7 +92,13 @@ def run(ipc=False, press_depth=0.020, ramp_s=0.5, hold_s=0.3, record_trace=False
         fmax = 0.0
         for i in range(d.ncon):
             c = d.contact[i]
+            p_um = -c.dist * 1e6
             pen = max(pen, -c.dist)
+            gnames = {(m.geom(g).name if g >= 0 else "FLEX") for g in (c.geom1, c.geom2)}
+            if "pusher_geom" in gnames:
+                max_pen_pusher_um = max(max_pen_pusher_um, p_um)
+            else:
+                max_pen_static_um = max(max_pen_static_um, p_um)
             arr = np.zeros(6)
             mujoco.mj_contactForce(m, d, i, arr)
             fmax = max(fmax, abs(arr[0]))
@@ -115,6 +123,8 @@ def run(ipc=False, press_depth=0.020, ramp_s=0.5, hold_s=0.3, record_trace=False
         "seal_zmin_mm": round(zmin_mm, 3),
         "seal_halfwidth_mm": round(ymax_mm, 2),
         "max_penetration_um": round(max_pen_um, 1),
+        "max_penetration_static_um": round(max_pen_static_um, 1),
+        "max_penetration_pusher_um": round(max_pen_pusher_um, 1),
         "peak_contact_force_n": round(peak_f, 1),
         "peak_actuator_force_n": round(peak_act, 1),
         "max_flexvert_lambda": round(max_lam, 3),

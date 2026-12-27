@@ -9,12 +9,14 @@
    "seal_zmin_mm": 5.048,
    "seal_halfwidth_mm": 4.57,
    "max_penetration_um": 737.0,
+   "max_penetration_static_um": 737.0,
+   "max_penetration_pusher_um": 498.1,
    "peak_contact_force_n": 0.2,
    "peak_actuator_force_n": 9.7,
    "max_flexvert_lambda": 0.0,
    "max_active_contact_vertices": 0,
-   "ms_per_step": 1.69,
-   "wall_s": 0.68,
+   "ms_per_step": 2.66,
+   "wall_s": 1.06,
    "trace": [
     [
      0.0,
@@ -665,11 +667,13 @@
    "seal_zmin_mm": 7.153,
    "seal_halfwidth_mm": 4.59,
    "max_penetration_um": 495.9,
+   "max_penetration_static_um": 0.0,
+   "max_penetration_pusher_um": 495.9,
    "peak_contact_force_n": 0.2,
    "peak_actuator_force_n": 11.6,
    "max_flexvert_lambda": 0.373,
    "max_active_contact_vertices": 48,
-   "ms_per_step": 1.82,
+   "ms_per_step": 1.83,
    "wall_s": 0.73,
    "trace": [
     [

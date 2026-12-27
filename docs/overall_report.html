@@ -32,7 +32,7 @@ ul,ol{margin:6px 0 6px 22px;padding:0} li{margin:5px 0}
 <li><b>更难的工况（1° 倾斜）</b>：软接触从 0.05 mm 偏移就开始失败（2.04 mm），barrier 四个偏移全通（2.94–2.95 mm，0.59–4.23 N）。</li>
 <li><b>但 barrier 不是万灵药（已知弱点）</b>：一加“顺应夹持”，barrier 就数值爆炸（穿透 ~2000 µm、力 1520–2924 N）；这时软接触反而稳定（2.93–2.94 mm，穿透 22–41 µm）。</li>
 <li><b>柔性体（MuJoCo rj45 卡扣 / 自建密封条）</b>：默认软 flex 接触穿透 582 µm、接触力 35 N；开 <code>ipc</code> 2D barrier 后穿透 <b>0 µm</b>、12 个接触顶点、<code>flexvert_lambda</code> 5.34（力读数要通过 lambda，不是 contact force）。自建密封条：默认 737 µm → ipc 495.9 µm（部分改善）。</li>
-<li><b>Newton VBD 侧</b>：自带的刚–柔 log barrier 起点是粒子半径的一半（r=3 mm → 1.5 mm），µm 尺度等于没有；我们自己给 Newton 内核加了 <code>rigid_soft_contact_barrier_dhat</code>（默认关，+42/−1 行），数值曲线已用 Newton 自己的函数验对（d̂=0.1 mm 时 50 µm 处 5 N、99 µm 处 449 N、≥d̂ 截断），但还缺一个 µm 级穿透的 VBD 场景来出“穿透降到多少”的硬数字。</li>
+<li><b>Newton VBD 侧</b>：自带的刚–柔 log barrier 起点是粒子半径的一半（r=3 mm → 1.5 mm），µm 尺度等于没有；我们自己给 Newton 内核加了 <code>rigid_soft_contact_barrier_dhat</code>（默认关，+42/−1 行），数值曲线已用 Newton 自己的函数验对（d̂=0.1 mm 时 50 µm 处 5 N、99 µm 处 449 N、≥d̂ 截断），并在钉边布–重球场景里出到硬数字：d̂=20→8 mm 把最大穿透从 7926 压到 1263 µm（d̂=10 mm 时 −70%）；d̂≤7 mm 会 NaN（门槛是每步位移 8 mm）。</li>
 </ul>
 </div>
 
@@ -110,11 +110,11 @@ ul,ol{margin:6px 0 6px 22px;padding:0} li{margin:5px 0}
 <tr><td>刚性 peg-in-hole 0°/1°/顺应 三族扫描</td><td><span class="tag t-done">完成</span></td><td>32 + 12 格全部落 JSON，README 已更新。</td></tr>
 <tr><td>L2 自由抓取扫描</td><td><span class="tag t-done">完成</span></td><td>8 格。</td></tr>
 <tr><td>rj45 柔性对照（默认 vs ipc）+ 视频</td><td><span class="tag t-done">完成</span></td><td>结果与视频在仓库/页面；<code>flexvert_lambda</code> 换算成力还没做。</td></tr>
-<tr><td>自建密封条 v0</td><td><span class="tag t-done">完成</span></td><td>ipc 只降 33%；参数/网格细化没做。</td></tr>
+<tr><td>自建密封条 v0</td><td><span class="tag t-done">已澄清</span></td><td>按接触对象拆开：静态墙/地板 737→0 µm（IPC 消掉），压头 498→496 µm（运动刚体不归 IPC 管，设计边界）。<code>seal_bench.py</code> 新增两个分项字段。</td></tr>
 <tr><td>Newton d̂ barrier 进内核</td><td><span class="tag t-done">完成</span></td><td>分支 <code>dhat-barrier</code>，提交 07c5970，diff 存 research。</td></tr>
-<tr><td><b>µm 级穿透的 VBD 场景（cloth–sphere）</b></td><td><span class="tag t-blk">阻塞</span></td><td>接触稀疏/穿球，没调通；Newton rj45 例子要 CUDA。没有它就没有 d̂ 场景数字。</td></tr>
+<tr><td><b>µm 级穿透的 VBD 场景（钉边布 + 20 kg 球）</b></td><td><span class="tag t-done">完成</span></td><td>照 <code>test_solver_vbd.py</code> 配方调通（<code>sim/newton_dhat_cloth_sphere.py</code>）。软接触 7926 µm → d̂=20→8 mm 单调压到 6969→1263 µm（d̂=10 mm 时 −70%）；d̂≤7 mm NaN（门槛=每步位移 8 mm）。结果 <code>results/newton_dhat_sweep.json</code>；详见 <a href="ab_results_report.html">A+B 汇报</a>。</td></tr>
 <tr><td>渗透/接触力“真值”锚点</td><td><span class="tag t-do">缺</span></td><td>没有真机或 FEM 参考力曲线；力只能做相对比较（barrier vs 软接触），不能说“力是对的”。</td></tr>
-<tr><td><code>flexvert_lambda</code> → 接触力换算</td><td><span class="tag t-do">缺</span></td><td>rj45 ipc 模式下只有 lambda 读数，需要换成 N 再和 35.05 N 比。</td></tr>
+<tr><td><code>flexvert_lambda</code> → 接触力换算</td><td><span class="tag t-done">已测</span></td><td>量级像力（N）：λ 总和峰 34.98 N ≈ 默认单接触峰 35.05 N；但保持段与作动器力差 2 倍 → 只能当力代理量。见 <code>results/mj_flex_rj45_lambda_units.json</code>。</td></tr>
 <tr><td>72 边形代理孔 vs 真实 NIST CAD</td><td><span class="tag t-do">缺</span></td><td>结论目前只在这个代理场景成立；换真 CAD 要重跑主表。</td></tr>
 <tr><td>论文/报告定稿（英文）</td><td><span class="tag t-do">缺</span></td><td>docs 里已有中文多篇；对外 paper 草稿未成形。</td></tr>
 </table>
@@ -135,5 +135,5 @@ ul,ol{margin:6px 0 6px 22px;padding:0} li{margin:5px 0}
 <li>仓库要不要把 Newton 补丁作为<b>公开补丁文件</b>随仓库发（现在已存在 research 目录，Newton 源码本身没进公开仓）？</li>
 </ol>
 
-<div class="sub" style="margin-top:28px">详细页：<a href="paper_rigid_report.html">刚性主报告</a> · <a href="flexible_body_report.html">柔性体综述</a> · <a href="flex_step1_report.html">柔体第一步 W1+W2</a> · <a href="flex_step2_report.html">第二步 W3+W4</a> · <a href="flex_step3_report.html">第三步 W6（Newton d̂ barrier）</a> · <a href="newton_solvers_explained.html">求解器原理</a> · <a href="index.html">首页</a></div>
+<div class="sub" style="margin-top:28px">详细页：<a href="paper_rigid_report.html">刚性主报告</a> · <a href="flexible_body_report.html">柔性体综述</a> · <a href="flex_step1_report.html">柔体第一步 W1+W2</a> · <a href="flex_step2_report.html">第二步 W3+W4</a> · <a href="flex_step3_report.html">第三步 W6（Newton d̂ barrier）</a> · <a href="ab_results_report.html">A+B 落地结果</a> · <a href="newton_solvers_explained.html">求解器原理</a> · <a href="index.html">首页</a></div>
 </div></body></html>
