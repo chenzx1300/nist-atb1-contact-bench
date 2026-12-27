@@ -13,8 +13,8 @@
    "peak_actuator_force_n": 9.7,
    "max_flexvert_lambda": 0.0,
    "max_active_contact_vertices": 0,
-   "ms_per_step": 2.03,
-   "wall_s": 0.81,
+   "ms_per_step": 1.69,
+   "wall_s": 0.68,
    "trace": [
     [
      0.0,
@@ -669,8 +669,8 @@
    "peak_actuator_force_n": 11.6,
    "max_flexvert_lambda": 0.373,
    "max_active_contact_vertices": 48,
-   "ms_per_step": 1.61,
-   "wall_s": 0.64,
+   "ms_per_step": 1.82,
+   "wall_s": 0.73,
    "trace": [
     [
      0.0,
